@@ -10,6 +10,118 @@ grouped so that a whole room shows the same thing.
 **Status: early development.** What is listed below works end to end; the rest
 is planned. Expect breaking changes until 1.0.
 
+## Install
+
+You need the **server** on a machine that stays on, a **player** on each screen,
+and a browser to use the panel. Download the programs from the
+[Releases page](https://github.com/stellewi/screenherd/releases/latest). The
+screens and the server must be on the same network, or the server must be
+reachable from where the screens are.
+
+### 1. The server (Linux)
+
+Any Linux machine will do: a small PC, a virtual machine, a container, a
+Raspberry Pi 4 or later. Download `screenherd-server-<version>-linux-amd64`
+(or `-arm64` for a Raspberry Pi with a 64-bit OS; that build has not been tried
+on real hardware yet), then:
+
+```sh
+sudo install -m 755 screenherd-server-*-linux-amd64 /usr/local/bin/screenherd
+sudo useradd --system --home /var/lib/screenherd --shell /usr/sbin/nologin screenherd
+sudo install -d -o screenherd -g screenherd -m 750 /var/lib/screenherd
+sudo curl -fsSL -o /etc/systemd/system/screenherd.service \
+  https://raw.githubusercontent.com/stellewi/screenherd/main/deploy/screenherd.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now screenherd
+```
+
+Check that it runs with `curl http://localhost:8088/healthz`, which answers
+`ok`. Then open `http://<server address>:8088/` in a browser and create the
+administrator account. That page is only offered until the first account
+exists, so do it right away.
+
+- Open port **8088/tcp** to your screens and to yourself. If you will use camera
+  walls or browsers on the server, also open **8554/tcp** (the relay).
+- To try it without installing anything:
+  `./screenherd-server-*-linux-amd64 -data ./data`
+- Camera walls and browsers on the server need helper programs (MediaMTX,
+  ffmpeg and so on). Plain streams, web pages, playlists and schedules do not.
+  See [Camera walls and browsers on the server](#camera-walls-and-browsers-on-the-server).
+- The panel speaks plain HTTP. Put it behind a reverse proxy with TLS if it can
+  be reached from an untrusted network.
+
+### 2. A player on an Android TV
+
+Download `screenherd-player-<version>-debug.apk`. It is signed with a debug key,
+which is fine for installing by hand; it is not on Google Play yet. The player
+needs Android 6 or later.
+
+Get it onto the TV in either way:
+
+- **With a USB stick:** copy the file to the stick, plug it into the TV, open it
+  in a file manager app and allow "install unknown apps" when asked.
+- **Over the network with `adb`:** turn on Developer options and USB or wireless
+  debugging on the TV (on Android TV, press Build number in Settings, About
+  seven times), then
+
+  ```sh
+  adb connect <tv address>:5555
+  adb install screenherd-player-*-debug.apk
+  ```
+
+  Newer TVs show a pairing code under Wireless debugging; run
+  `adb pair <tv address>:<pairing port>` first and connect to the other port the
+  TV shows.
+
+Open **Screenherd** on the TV, type the server's address (for example
+`192.168.1.10:8088`) and choose Connect. The TV shows a pairing code.
+
+To let the player start by itself when the TV is switched on, grant it "display
+over other apps" in the TV's settings, or:
+
+```sh
+adb shell appops set org.screenherd.player SYSTEM_ALERT_WINDOW allow
+```
+
+On the remote, Back or Menu opens the player's menu.
+
+### 3. A player on a PC, Raspberry Pi or Windows
+
+The desktop player draws video with [mpv](https://mpv.io) and shows web pages in
+the machine's own browser, so both must be installed.
+
+- **Linux and Raspberry Pi:** `sudo apt install mpv chromium` (or Chrome or
+  Firefox), download `screenherd-player-<version>-linux-amd64` (`-arm64` for a
+  Raspberry Pi with a 64-bit OS, `-armv7` for a 32-bit one), then
+
+  ```sh
+  chmod +x screenherd-player-*-linux-amd64
+  ./screenherd-player-*-linux-amd64 -server 192.168.1.10:8088
+  ```
+
+  Add `-autostart on` to start it at every login.
+- **Windows:** download `screenherd-player-<version>-windows-amd64.exe` (or
+  `-arm64.exe`) and [mpv for Windows](https://mpv.io/installation/). Put
+  `mpv.exe` in the same folder as the player and double-click the player. It
+  asks for the server's address once, then shows the pairing code. Press Alt+F4
+  to end it.
+
+The player runs full screen. [`player/README.md`](player/README.md) lists every
+option and what has been tested on which hardware.
+
+### 4. Adopt the screen and show something
+
+1. In the panel open **Screens**. The new screen is listed under *Waiting for
+   adoption* with the same code the screen shows. Choose **Adopt**, type the
+   code, and give the screen a name and a location. (**Reject** sends it back to
+   asking for a server; **Block** keeps it from asking again.)
+2. Open **Content**, choose **New content**, pick a type (for example a web page
+   with its address, or a playlist built from files in **Media**) and save it.
+3. Open the screen under **Screens**, choose the content, and save. The screen
+   changes within about a second.
+
+Put screens in a **Group** to show the same content on all of them.
+
 ## What works today
 
 - Web panel (English and Indonesian) with a first-run setup page
@@ -74,7 +186,7 @@ is planned. Expect breaking changes until 1.0.
 | `deploy/` | A systemd unit for the server |
 | `tools/` | Development helpers and the end-to-end smoke test |
 
-## Run the server
+## Build the server from source
 
 Requires Go 1.26 or later. No C compiler is needed.
 

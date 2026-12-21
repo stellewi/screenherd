@@ -16,7 +16,7 @@ import (
 	_ "time/tzdata" // schedules need time zones, also where the system has none installed
 )
 
-var version = "0.3.0-dev"
+var version = "0.3.2"
 
 func main() {
 	listen := flag.String("listen", ":8088", "address to listen on")
