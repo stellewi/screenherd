@@ -11,6 +11,7 @@ set -euo pipefail
 REPO="stellewi/screenherd"
 BASE_URL="${SCREENHERD_DOWNLOAD_URL:-https://github.com/$REPO/releases/download}"
 API_URL="${SCREENHERD_API_URL:-https://api.github.com/repos/$REPO/releases}"
+INSTALL_URL="${SCREENHERD_INSTALL_URL:-https://raw.githubusercontent.com/$REPO/main/install.sh}"
 MEDIAMTX_VERSION="v1.22.1"
 MEDIAMTX_URL="${SCREENHERD_MEDIAMTX_URL:-https://github.com/bluenviron/mediamtx/releases/download}"
 
@@ -19,9 +20,12 @@ PORT=8088
 VERSION=""
 ACTION=install
 PURGE=0
-CAMERA=0
+CAMERA=ask # ask, 1 or 0
+AUTOUPDATE=1
 DRY=0
 TMPDIR_TO_REMOVE=""
+CAMERA_HINT=0
+MISSING=()
 
 if [ -t 1 ]; then B=$'\033[1m'; Y=$'\033[33m'; E=$'\033[31m'; R=$'\033[0m'; else B=""; Y=""; E=""; R=""; fi
 say()  { printf '%s\n' "${B}==>${R} $*"; }
@@ -39,8 +43,14 @@ Usage: install.sh [options]
 
   --version X.Y.Z        install that release instead of the newest
   --port N               port of the panel (default 8088)
-  --with-camera-support  also install what camera walls need (apt-based systems:
-                         ffmpeg, Xvfb, xdotool and MediaMTX)
+  --camera-support       also install the helper programs camera walls and browsers
+                         on the server need (apt-based systems: ffmpeg, Xvfb, xdotool,
+                         MediaMTX and Chrome or Chromium). Without this option or
+                         --no-camera-support you are asked, when helpers are missing.
+  --no-camera-support    do not install them
+  --no-auto-update       do not set up one-click updates from the panel (and remove
+                         them if an earlier run set them up). The panel still tells
+                         you when a newer version exists.
   --uninstall            remove the service and the program; the data stays
   --purge                with --uninstall: also delete the data and the user
   --dry-run              show what would be done, change nothing
@@ -48,7 +58,7 @@ Usage: install.sh [options]
 
 Advanced: --name NAME changes the name of the service, user, program and data
 folder (default screenherd), to run a second copy next to the first.
-Environment: SCREENHERD_DOWNLOAD_URL and SCREENHERD_API_URL point at a mirror.
+Environment: SCREENHERD_DOWNLOAD_URL, SCREENHERD_API_URL and SCREENHERD_INSTALL_URL point at a mirror.
 EOF
 }
 
@@ -61,7 +71,9 @@ parse_args() {
 		--port=*) PORT="${1#--port=}"; shift ;;
 		--name) [ $# -ge 2 ] || die "--name needs a name"; NAME="$2"; shift 2 ;;
 		--name=*) NAME="${1#--name=}"; shift ;;
-		--with-camera-support) CAMERA=1; shift ;;
+		--camera-support | --with-camera-support) CAMERA=1; shift ;;
+		--no-camera-support) CAMERA=0; shift ;;
+		--no-auto-update) AUTOUPDATE=0; shift ;;
 		--uninstall) ACTION=uninstall; shift ;;
 		--purge) PURGE=1; shift ;;
 		--dry-run) DRY=1; shift ;;
@@ -75,6 +87,10 @@ parse_args() {
 	BIN="/usr/local/bin/$NAME"
 	DATA="/var/lib/$NAME"
 	UNIT="/etc/systemd/system/$NAME.service"
+	UPD_SERVICE="/etc/systemd/system/$NAME-update.service"
+	UPD_PATH="/etc/systemd/system/$NAME-update.path"
+	UPD_LIB="/usr/local/lib/$NAME"
+	UPD_HELPER="$UPD_LIB/update.sh"
 }
 
 # ---- helpers
@@ -245,38 +261,222 @@ wait_healthy() {
 	exit 1
 }
 
-install_camera_support() {
-	say "Camera walls: helper programs"
-	if ! command -v apt-get >/dev/null 2>&1; then
-		warn "this is not an apt-based system; install ffmpeg (with libx264), Xvfb, xdotool and MediaMTX yourself"
+# camera_missing fills MISSING with the helper programs that are not installed.
+camera_missing() {
+	local c
+	MISSING=()
+	for c in mediamtx ffmpeg Xvfb xdotool; do command -v "$c" >/dev/null 2>&1 || MISSING+=("$c"); done
+	for c in google-chrome-stable google-chrome chromium chromium-browser; do
+		command -v "$c" >/dev/null 2>&1 && return 0
+	done
+	MISSING+=("a browser")
+}
+
+# decide_camera settles CAMERA (ask, 1 or 0) before anything is installed.
+decide_camera() {
+	camera_missing
+	if [ "${#MISSING[@]}" = 0 ]; then
+		CAMERA=0
 		return 0
 	fi
+	[ "$CAMERA" = ask ] || return 0
 	if [ "$DRY" = 1 ]; then
-		note "[dry-run] apt-get install -y ffmpeg xvfb xdotool"
+		note "[dry-run] would ask whether to install the camera helpers (missing: ${MISSING[*]})"
+		CAMERA=0
+		return 0
+	fi
+	if (exec </dev/tty) 2>/dev/null; then
+		printf '\n%s\n' "Camera walls and browsers on the server need helper programs. Missing: ${MISSING[*]}." >/dev/tty
+		printf '%s' "Install them now (about 400 MB; ffmpeg, Xvfb, xdotool, MediaMTX, Chrome or Chromium)? [Y/n] " >/dev/tty
+		local answer=""
+		read -r answer </dev/tty || true
+		case "$answer" in n | N | no | No | NO) CAMERA=0 ;; *) CAMERA=1 ;; esac
 	else
-		DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg xvfb xdotool
+		CAMERA=0
+		CAMERA_HINT=1
 	fi
-	if command -v mediamtx >/dev/null 2>&1; then
-		note "mediamtx is already installed ($(command -v mediamtx)), leaving it"
-	elif [ "$DRY" = 1 ]; then
-		note "[dry-run] download MediaMTX $MEDIAMTX_VERSION for $ARCH and install it as /usr/local/bin/mediamtx"
+}
+
+install_camera_support() {
+	say "Camera walls and browsers: helper programs (missing: ${MISSING[*]})"
+	if ! command -v apt-get >/dev/null 2>&1; then
+		warn "this is not an apt-based system; install ffmpeg (with libx264), Xvfb, xdotool, MediaMTX and Chrome or Chromium yourself"
+		return 0
+	fi
+	local pkgs=() want_browser=0 ubuntu=0 tmp="" c
+	for c in "${MISSING[@]}"; do
+		case "$c" in
+		ffmpeg) pkgs+=(ffmpeg) ;;
+		Xvfb) pkgs+=(xvfb) ;;
+		xdotool) pkgs+=(xdotool) ;;
+		"a browser") want_browser=1 ;;
+		esac
+	done
+	# the on-screen labels of a camera wall need a font
+	ls /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf /usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf >/dev/null 2>&1 || pkgs+=(fonts-dejavu-core)
+	if [ "$want_browser" = 1 ]; then
+		# Ubuntu's "chromium" package only fetches a snap, which a service cannot use; Debian has a real one.
+		# shellcheck disable=SC1091
+		case " $(. /etc/os-release 2>/dev/null; echo "${ID:-} ${ID_LIKE:-}") " in *" ubuntu "*) ubuntu=1 ;; esac
+		if [ "$ubuntu" = 0 ] && apt-cache policy chromium 2>/dev/null | grep -q 'Candidate: [^(]'; then
+			pkgs+=(chromium)
+			want_browser=0
+		elif [ "$ARCH" != amd64 ]; then
+			warn "no browser was installed: Google offers Chrome for x86-64 only, and Ubuntu's Chromium is a snap. Install a Chromium that is not a snap yourself."
+			want_browser=0
+		fi
+	fi
+	if [ "$DRY" = 1 ]; then
+		[ "${#pkgs[@]}" = 0 ] || note "[dry-run] apt-get update && apt-get install -y ${pkgs[*]}"
+		[ "$want_browser" = 0 ] || note "[dry-run] download Google Chrome from dl.google.com and apt-get install it"
 	else
-		local tmp tarball="mediamtx_${MEDIAMTX_VERSION}_linux_${ARCH}.tar.gz"
-		tmp=$(mktemp -d)
-		fetch "$MEDIAMTX_URL/$MEDIAMTX_VERSION/$tarball" "$tmp/$tarball" || die "could not download MediaMTX $MEDIAMTX_VERSION"
-		fetch "$MEDIAMTX_URL/$MEDIAMTX_VERSION/checksums.sha256" "$tmp/checksums.sha256" || die "could not download the MediaMTX checksums"
-		verify "$tmp/$tarball" "$tmp/checksums.sha256" "$tarball"
-		tar -xzf "$tmp/$tarball" -C "$tmp" mediamtx
-		install -m 755 "$tmp/mediamtx" /usr/local/bin/mediamtx
-		rm -rf "$tmp"
-		note "MediaMTX $MEDIAMTX_VERSION installed"
+		export DEBIAN_FRONTEND=noninteractive
+		apt-get update -qq || warn "apt-get update failed; going on with the package lists as they are"
+		[ "${#pkgs[@]}" = 0 ] || apt-get install -y "${pkgs[@]}"
+		if [ "$want_browser" = 1 ]; then
+			say "Google Chrome (from dl.google.com; it also adds Google's apt repository for updates)"
+			tmp=$(mktemp -d)
+			fetch "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb" "$tmp/chrome.deb" || die "could not download Google Chrome"
+			dpkg-deb --info "$tmp/chrome.deb" >/dev/null 2>&1 || die "what was downloaded is not a Chrome package"
+			apt-get install -y "$tmp/chrome.deb"
+			rm -rf "$tmp"
+		fi
 	fi
-	if ! command -v google-chrome >/dev/null 2>&1 && ! command -v google-chrome-stable >/dev/null 2>&1 &&
-		! command -v chromium >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1; then
-		note "Browsers on the server also need Chrome or Chromium. Install one (for Chrome, the .deb from"
-		note "https://www.google.com/chrome/); this installer does not, because it comes from a third party."
+	if printf '%s\n' "${MISSING[@]}" | grep -qx mediamtx; then
+		if [ "$DRY" = 1 ]; then
+			note "[dry-run] download MediaMTX $MEDIAMTX_VERSION for $ARCH and install it as /usr/local/bin/mediamtx"
+		else
+			local tarball="mediamtx_${MEDIAMTX_VERSION}_linux_${ARCH}.tar.gz"
+			tmp=$(mktemp -d)
+			fetch "$MEDIAMTX_URL/$MEDIAMTX_VERSION/$tarball" "$tmp/$tarball" || die "could not download MediaMTX $MEDIAMTX_VERSION"
+			fetch "$MEDIAMTX_URL/$MEDIAMTX_VERSION/checksums.sha256" "$tmp/checksums.sha256" || die "could not download the MediaMTX checksums"
+			verify "$tmp/$tarball" "$tmp/checksums.sha256" "$tarball"
+			tar -xzf "$tmp/$tarball" -C "$tmp" mediamtx
+			install -m 755 "$tmp/mediamtx" /usr/local/bin/mediamtx
+			rm -rf "$tmp"
+			note "MediaMTX $MEDIAMTX_VERSION installed"
+		fi
 	fi
-	[ "$DRY" = 1 ] || { have_systemd && systemctl restart "$NAME" 2>/dev/null || true; }
+	# the server looks for its helpers when it starts
+	if [ "$DRY" = 0 ] && have_systemd; then systemctl restart "$NAME" 2>/dev/null || true; fi
+}
+
+# ---- one-click updates from the panel
+#
+# The server runs as an ordinary user and cannot replace its own program. So the
+# panel only writes a file ($DATA/update-request) holding a version number. A
+# systemd path unit notices it and starts a small root-owned script, which checks
+# that the request really is a version number, fetches this installer and runs it
+# for that version. Releases are checked against SHA256SUMS as always. The script
+# reports how it went in /run/NAME-update/status, which only root can write.
+
+write_updater_helper() { # file
+	local t
+	IFS= read -r -d '' t <<'HELPER' || true
+#!/bin/bash
+# Installed by Screenherd's install.sh. Started by systemd, as root, when the
+# panel asks for an update. It only ever installs a released version number.
+set -u
+NAME="@NAME@"
+DATA="@DATA@"
+INSTALL_URL="@INSTALL_URL@"
+REQ="$DATA/update-request"
+REPORT="/run/$NAME-update/status"
+
+report() { printf '%s\n' "$1" >"$REPORT.new" && chmod 644 "$REPORT.new" && mv -f "$REPORT.new" "$REPORT"; }
+fail() {
+	report "failed: $1"
+	systemctl is-active --quiet "$NAME" || systemctl start "$NAME" || true
+	exit 1
+}
+
+[ -e "$REQ" ] || [ -L "$REQ" ] || exit 0
+ver=""
+if [ -f "$REQ" ] && [ ! -L "$REQ" ]; then ver=$(head -c 64 "$REQ" | tr -d '[:space:]'); fi
+report "running: starting"
+rm -f -- "$REQ" 2>/dev/null || rmdir -- "$REQ" 2>/dev/null || true
+[[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || fail "the request was not a version number"
+
+tmp=$(mktemp -d) || fail "no room for a temporary folder"
+trap 'rm -rf "$tmp"' EXIT
+report "running: downloading the installer"
+if command -v curl >/dev/null 2>&1; then
+	curl -fsSL --retry 2 --connect-timeout 15 --max-time 180 "$INSTALL_URL" -o "$tmp/install.sh" || fail "could not download the installer"
+else
+	wget -q -O "$tmp/install.sh" "$INSTALL_URL" || fail "could not download the installer"
+fi
+report "running: installing $ver"
+# The installer is told where it came from, so that it writes this script again with the same address.
+if ! SCREENHERD_INSTALL_URL="$INSTALL_URL" bash "$tmp/install.sh" --name "$NAME" --version "$ver" --no-camera-support >"$tmp/log" 2>&1; then
+	clean=$(sed 's/\x1b\[[0-9;]*m//g' "$tmp/log" | grep -v '^[[:space:]]*$')
+	msg=$(printf '%s\n' "$clean" | grep -i '^error' | tail -n 1 | cut -c1-300)
+	[ -n "$msg" ] || msg=$(printf '%s\n' "$clean" | tail -n 2 | tr '\n' ' ' | cut -c1-300)
+	fail "${msg:-the installer stopped}"
+fi
+report "done: $ver"
+HELPER
+	t="${t//@NAME@/"$NAME"}"
+	t="${t//@DATA@/"$DATA"}"
+	t="${t//@INSTALL_URL@/"$INSTALL_URL"}"
+	printf '%s\n' "$t" >"$1"
+}
+
+setup_updater() {
+	have_systemd || return 0
+	if [ "$AUTOUPDATE" != 1 ]; then
+		remove_updater
+		return 0
+	fi
+	say "Setting up one-click updates from the panel"
+	if [ "$DRY" = 1 ]; then
+		note "[dry-run] $UPD_HELPER, $NAME-update.service and $NAME-update.path (watches $DATA/update-request)"
+		return 0
+	fi
+	install -d -m 755 "$UPD_LIB"
+	write_updater_helper "$UPD_HELPER.new"
+	chmod 755 "$UPD_HELPER.new"
+	mv -f "$UPD_HELPER.new" "$UPD_HELPER" # a new file, so a running copy is not disturbed
+	cat >"$UPD_SERVICE.new" <<EOF
+[Unit]
+Description=Update Screenherd ($NAME), asked for in its panel
+
+[Service]
+Type=oneshot
+RuntimeDirectory=$NAME-update
+RuntimeDirectoryMode=0755
+RuntimeDirectoryPreserve=yes
+EnvironmentFile=-/etc/default/$NAME-update
+ExecStart=$UPD_HELPER
+TimeoutStartSec=900
+EOF
+	cat >"$UPD_PATH.new" <<EOF
+[Unit]
+Description=Watch for an update asked for in the Screenherd ($NAME) panel
+
+[Path]
+PathExists=$DATA/update-request
+Unit=$NAME-update.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+	mv -f "$UPD_SERVICE.new" "$UPD_SERVICE"
+	mv -f "$UPD_PATH.new" "$UPD_PATH"
+	printf '/run/%s-update/status\n' "$NAME" >"$DATA/.update-enabled"
+	chmod 644 "$DATA/.update-enabled"
+	systemctl daemon-reload
+	systemctl enable --now "$NAME-update.path" >/dev/null 2>&1 || warn "could not start $NAME-update.path; the panel will show the command to update by hand"
+	note "the Updates page in the panel can now update this server in one click"
+}
+
+remove_updater() {
+	if [ -f "$UPD_PATH" ] || [ -f "$UPD_SERVICE" ] || [ -f "$UPD_HELPER" ]; then
+		say "Removing one-click updates"
+		run systemctl disable --now "$NAME-update.path" 2>/dev/null || true
+		run rm -f "$UPD_PATH" "$UPD_SERVICE" "$UPD_HELPER" "$DATA/.update-enabled" "/etc/default/$NAME-update"
+		run rmdir "$UPD_LIB" 2>/dev/null || true
+		run systemctl daemon-reload
+	fi
 }
 
 summary() {
@@ -294,22 +494,27 @@ ${B}Screenherd is running.${R}
 
   Forgot a password?   sudo $NAME user reset NAME
   Logs:                journalctl -u $NAME -f
-  Upgrade:             run this installer again
+  Upgrade:             the Updates page in the panel, or run this installer again
   Remove:              install.sh --uninstall   (add --purge to delete the data too)
 EOF
 	if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -qi '^Status: active'; then
 		printf '\n%s\n' "${Y}ufw is active.${R} This installer does not change it. Let your screens in with:"
 		note "sudo ufw allow $PORT/tcp"
-		[ "$CAMERA" = 0 ] || note "sudo ufw allow 8554/tcp"
+		[ "$CAMERA" != 1 ] || note "sudo ufw allow 8554/tcp"
 	else
-		printf '\n  Open port %s/tcp to your screens%s.\n' "$PORT" "$([ "$CAMERA" = 0 ] || echo ' (and 8554/tcp for camera walls)')"
+		printf '\n  Open port %s/tcp to your screens%s.\n' "$PORT" "$([ "$CAMERA" != 1 ] || echo ' (and 8554/tcp for camera walls)')"
 	fi
 	printf '  The panel speaks plain HTTP; put a reverse proxy with TLS in front if it leaves your network.\n'
+	if [ "$CAMERA_HINT" = 1 ]; then
+		printf '\n  Camera walls and browsers on the server are off until their helper programs (%s) are installed.\n' "${MISSING[*]}"
+		printf '  Run the installer again with --camera-support to install them.\n'
+	fi
 }
 
 uninstall_server() {
 	say "Removing Screenherd ($NAME)"
 	if have_systemd; then
+		remove_updater
 		run systemctl disable --now "$NAME" 2>/dev/null || true
 		run rm -f "$UNIT"
 		run systemctl daemon-reload
@@ -333,8 +538,10 @@ main() {
 	fi
 	detect_arch
 	resolve_version
+	decide_camera
 	install_server
-	[ "$CAMERA" = 0 ] || install_camera_support
+	setup_updater
+	[ "$CAMERA" != 1 ] || install_camera_support
 	[ "$DRY" = 1 ] || summary
 }
 

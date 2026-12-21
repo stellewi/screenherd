@@ -1,7 +1,7 @@
 {{define "title"}}{{.T "cam.title"}}{{end}}
 {{define "content"}}
 <p class="text-secondary">{{.T "cam.help"}}</p>
-{{if not .D.WallsOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code></div>{{end}}
+{{if not .D.WallsOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code><br>{{.T "cam.install_hint"}} <code class="user-select-all">curl -fsSL https://raw.githubusercontent.com/stellewi/screenherd/main/install.sh | sudo bash -s -- --camera-support</code></div>{{end}}
 <div class="card mb-4">
   <div class="card-body p-0 table-responsive">
     {{if .D.Cameras}}

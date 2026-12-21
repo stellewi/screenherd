@@ -49,6 +49,7 @@ type App struct {
 	maxUpload int64 // bytes one media upload may have
 	hub       Hub
 	streams   *Streams // camera walls and server-side browsers
+	updater   *Updater // looks for newer releases and asks for the update
 	pages     map[string]*template.Template
 	clock     chan struct{} // wakes the schedules' clock when something changed
 
@@ -60,10 +61,10 @@ type App struct {
 	scanRun sync.Mutex // one recorder is asked at a time
 }
 
-func NewApp(store *Store, dataDir string, maxUpload int64, streams *Streams) (*App, error) {
-	a := &App{store: store, dataDir: dataDir, maxUpload: maxUpload, streams: streams, pages: map[string]*template.Template{},
+func NewApp(store *Store, dataDir string, maxUpload int64, streams *Streams, updater *Updater) (*App, error) {
+	a := &App{store: store, dataDir: dataDir, maxUpload: maxUpload, streams: streams, updater: updater, pages: map[string]*template.Template{},
 		regTimes: map[string][]time.Time{}, logins: map[string][]time.Time{}, clock: make(chan struct{}, 1)}
-	funcs := template.FuncMap{"date": func(ts int64) string { return time.Unix(ts, 0).Format("2006-01-02") }, "ago": ago, "asset": asset, "inc": func(i int) int { return i + 1 },
+	funcs := template.FuncMap{"version": func() string { return version }, "date": func(ts int64) string { return time.Unix(ts, 0).Format("2006-01-02") }, "ago": ago, "asset": asset, "inc": func(i int) int { return i + 1 },
 		// row packs what one playlist line needs: the page, the entry and where it stands.
 		"row": func(v View, it Item, i, n int) map[string]any {
 			return map[string]any{"V": v, "It": it, "I": i, "First": i == 0, "Last": i == n-1}
@@ -81,7 +82,7 @@ func NewApp(store *Store, dataDir string, maxUpload int64, streams *Streams) (*A
 		}}
 	for page, layout := range map[string]string{
 		"dashboard": "layout", "devices": "layout", "device": "layout", "groups": "layout", "contents": "layout",
-		"content": "layout", "media": "layout", "cameras": "layout", "recorder": "layout", "wall": "layout", "browser": "layout", "schedule": "layout", "schedules": "layout", "audio": "layout", "users": "layout", "account": "layout",
+		"content": "layout", "media": "layout", "cameras": "layout", "recorder": "layout", "wall": "layout", "browser": "layout", "schedule": "layout", "schedules": "layout", "audio": "layout", "users": "layout", "account": "layout", "update": "layout",
 		"login": "auth", "setup": "auth",
 	} {
 		t, err := template.New(layout+".html").Funcs(funcs).ParseFS(webFS, "web/templates/"+layout+".html", "web/templates/"+page+".html")
@@ -119,6 +120,10 @@ func (a *App) Routes() http.Handler {
 	mux.Handle("POST /users/{id}/password", a.admin(a.handleUserPassword))
 	mux.Handle("POST /users/{id}/delete", a.admin(a.handleUserDelete))
 	mux.Handle("GET /account", a.admin(a.handleAccount))
+	mux.Handle("GET /update", a.admin(a.handleUpdate))
+	mux.Handle("POST /update/check", a.admin(a.handleUpdateCheck))
+	mux.Handle("POST /update/apply", a.admin(a.handleUpdateApply))
+	mux.Handle("GET /api/admin/update", a.admin(a.handleUpdateState))
 	mux.Handle("POST /account", a.admin(a.handleAccount))
 	mux.Handle("GET /devices", a.admin(a.handleDevices))
 	mux.Handle("GET /devices/{id}", a.admin(a.handleDevice))

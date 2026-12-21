@@ -30,8 +30,9 @@ curl -fsSL https://raw.githubusercontent.com/stellewi/screenherd/main/install.sh
 It downloads the newest release, checks it against the release's checksums,
 creates a `screenherd` user, installs the program in `/usr/local/bin`, keeps the
 data in `/var/lib/screenherd`, and starts it as a systemd service. It does not
-touch your firewall. Run it again to upgrade; your data stays. Read the script
-first if you like: [`install.sh`](install.sh) is short.
+touch your firewall. To upgrade, use **Updates** in the panel (see below) or run
+it again; your data stays. Read the script first if you like:
+[`install.sh`](install.sh) is short.
 
 Options, given after `bash -s --` when piping (for example
 `... | sudo bash -s -- --port 9000`):
@@ -40,7 +41,8 @@ Options, given after `bash -s --` when piping (for example
 |---|---|
 | `--port N` | panel port, default 8088 |
 | `--version X.Y.Z` | install that release instead of the newest |
-| `--with-camera-support` | on apt-based systems also install ffmpeg, Xvfb, xdotool and MediaMTX for camera walls |
+| `--camera-support` | install the helper programs camera walls and browsers on the server need (ffmpeg, Xvfb, xdotool, MediaMTX, Chrome or Chromium; apt-based systems). Without it, or `--no-camera-support`, you are asked when some are missing |
+| `--no-auto-update` | do not set up one-click updates from the panel (see [Updates](#updates)) |
 | `--dry-run` | show what would be done, change nothing |
 | `--uninstall` | remove the service and the program, keeping the data (`--purge` deletes the data too) |
 
@@ -51,14 +53,46 @@ exists, so do it right away.
 - Open port **8088/tcp** to your screens and to yourself. If you will use camera
   walls or browsers on the server, also open **8554/tcp** (the relay).
 - Camera walls and browsers on the server need helper programs (MediaMTX,
-  ffmpeg and so on). Plain streams, web pages, playlists and schedules do not.
-  See [Camera walls and browsers on the server](#camera-walls-and-browsers-on-the-server).
+  ffmpeg and so on); the installer offers to install them, and only installs
+  what is missing. Plain streams, web pages, playlists and schedules do not need
+  them. On Ubuntu the browser is Google Chrome, because Ubuntu's own Chromium is
+  a snap that a service cannot use. See
+  [Camera walls and browsers on the server](#camera-walls-and-browsers-on-the-server).
 - The panel speaks plain HTTP. Put it behind a reverse proxy with TLS if it can
   be reached from an untrusted network.
 - Doing it by hand instead: download `screenherd-server-<version>-linux-amd64`
   (or `-arm64`) from the Releases page, make it executable and run
   `./screenherd-server-* -data ./data`. The unit file the installer writes is
   [`deploy/screenherd.service`](deploy/screenherd.service).
+
+#### Updates
+
+The server looks on GitHub every few hours for a newer release. When there is
+one, a version number appears next to **Updates** at the bottom of the menu. The
+Updates page shows the release notes and, on a server set up with `install.sh`,
+an **Update** button: one click and the server fetches that release, checks it
+against its checksums, replaces itself and restarts, which takes about half a
+minute. Screens keep showing what they have meanwhile, and the page reloads by
+itself when the server is back. Your data, screens and users stay as they are.
+
+How it works: the server runs as an ordinary user and cannot replace its own
+program, so the button only writes a file with a version number. A systemd path
+unit notices it and starts a small script (`/usr/local/lib/screenherd/update.sh`,
+owned by root), which refuses anything that is not a plain version number and
+then runs the same `install.sh` you would run by hand, for that release. If it
+goes wrong, the page says why and the old version keeps running.
+
+- Do not want a button that can do this? Run the installer with
+  `--no-auto-update`. The panel then only tells you that an update exists and
+  shows the command to run.
+- Do not want the server to look on GitHub at all? Start it with
+  `-update-check=false`. The check sends nothing about you or your screens;
+  it only asks GitHub for the list of releases. `-releases-url` points it at a
+  mirror.
+- A server set up by hand, without `install.sh`, shows the command instead of the
+  button. Running the installer once adds the button.
+- The players on the screens are not updated this way. The dashboard lists the
+  newest player files to download; install them as in steps 2 and 3.
 
 #### Users and passwords
 
@@ -140,6 +174,9 @@ The player runs full screen. [`player/README.md`](player/README.md) lists every
 option and what has been tested on which hardware.
 
 ### 4. Adopt the screen and show something
+
+The dashboard's **Add a screen** box lists the newest player files for Android,
+Windows and Linux with download links, so you can get them from the panel itself.
 
 1. In the panel open **Screens**. The new screen is listed under *Waiting for
    adoption* with the same code the screen shows. Choose **Adopt**, type the

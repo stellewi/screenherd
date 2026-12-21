@@ -16,7 +16,7 @@ import (
 	_ "time/tzdata" // schedules need time zones, also where the system has none installed
 )
 
-var version = "0.3.3"
+var version = "0.3.4"
 
 func main() {
 	if handled, code := runCLI(os.Args[1:], os.Stdin, os.Stdout, os.Stderr); handled {
@@ -28,6 +28,8 @@ func main() {
 	rtspListen := flag.String("rtsp-listen", ":8554", "address screens fetch camera walls and server-side browsers from")
 	rtspPublic := flag.String("rtsp-public", "", "rtsp://host:port screens are told to use for those; default: the host they reach this server on")
 	maxBrowsers := flag.Int("max-browsers", 4, "how many server-side browsers may exist")
+	updateCheck := flag.Bool("update-check", true, "look on GitHub now and then for a newer release and say so in the panel")
+	releasesURL := flag.String("releases-url", "", "where the list of releases comes from; default: this project's GitHub releases")
 	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
 	if *showVersion {
@@ -50,7 +52,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("streams: %v", err)
 	}
-	app, err := NewApp(store, *dataDir, *maxUploadMB<<20, streams)
+	updater := NewUpdater(*updateCheck, *releasesURL, *dataDir)
+	app, err := NewApp(store, *dataDir, *maxUploadMB<<20, streams, updater)
 	if err != nil {
 		log.Fatalf("startup: %v", err)
 	}
@@ -64,6 +67,8 @@ func main() {
 	}
 	go app.Janitor()
 	go app.Clock()
+	updater.Prepare()
+	go updater.Run()
 	go func() {
 		log.Printf("Screenherd %s listening on %s, data in %s", version, *listen, *dataDir)
 		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

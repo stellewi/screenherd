@@ -3,7 +3,7 @@
 # instance. Usage: tools/smoke-test.sh /path/to/screenherd-binary
 BIN=${1:?path to the screenherd binary}
 D=$(mktemp -d); B=http://127.0.0.1:18089; J=$D/jar; FAIL=0
-"$BIN" -listen 127.0.0.1:18089 -data "$D/data" -max-upload-mb 1 -rtsp-listen 127.0.0.1:18555 -max-browsers 1 > "$D/log" 2>&1 & PID=$!
+"$BIN" -listen 127.0.0.1:18089 -data "$D/data" -max-upload-mb 1 -rtsp-listen 127.0.0.1:18555 -max-browsers 1 -update-check=false > "$D/log" 2>&1 & PID=$!
 trap 'kill $PID 2>/dev/null; wait $PID 2>/dev/null; rm -rf "$D"' EXIT
 sleep 1
 ok(){ if [ "$2" = "$3" ]; then echo "ok    $1"; else echo "FAIL  $1: expected [$3], got [$2]"; FAIL=1; fi; }
@@ -431,6 +431,14 @@ ok "the console refuses a user that does not exist" "$("$BIN" user reset nobody 
 ok "the administrator is still signed in after console resets" "$(code -b $J $B/users)" 200
 has "a user is removed" "$(post /users/$SID/delete)" "ok=user_removed"
 ok "a removed user cannot sign in" "$(curl -s -d username=second --data-urlencode "password=$PW6" $B/login | grep -c alert-danger)" 1
+ok "the updates page needs a sign-in" "$(code $B/update)" 303
+ok "the updates page opens" "$(code -b $J $B/update)" 200
+has "the updates page says checking is off" "$(curl -s -b $J $B/update)" "switched off on this server"
+has "the menu has the updates entry" "$(curl -s -b $J $B/)" 'href="/update"'
+has "the update state is reported" "$(curl -s -b $J $B/api/admin/update)" '"state":"idle"'
+has "checking while it is off is refused" "$(post /update/check)" "err=update_off"
+has "updating without a newer version is refused" "$(post /update/apply)" "err=update_none"
+has "the dashboard offers the players" "$(curl -s -b $J $B/)" "Download the player"
 ok "the console version flag works" "$("$BIN" -version | grep -c '^[0-9]')" 1
 grep -iE "panic|error" $D/log | head -5
 [ $FAIL = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"

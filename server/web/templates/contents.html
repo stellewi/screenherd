@@ -65,7 +65,7 @@
       </select></div>
     <div class="col-md-6"><label class="form-label" for="new-url">{{.T "cnt.url"}}</label><input class="form-control" id="new-url" name="url" maxlength="500" placeholder="rtsp://… / https://…">
       <div class="form-text">{{.T "cnt.url_help"}}</div></div>
-    {{if not .D.BrowsersOK}}<div class="col-12 small text-secondary">{{.T "cnt.need_helpers"}} <code>{{.D.Missing}}</code></div>{{end}}
+    {{if not .D.BrowsersOK}}<div class="col-12 small text-secondary">{{.T "cnt.need_helpers"}} <code>{{.D.Missing}}</code><br>{{.T "cam.install_hint"}} <code class="user-select-all">curl -fsSL https://raw.githubusercontent.com/stellewi/screenherd/main/install.sh | sudo bash -s -- --camera-support</code></div>{{end}}
   </div>
   <div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{.T "act.add"}}</button></div>
 </form>

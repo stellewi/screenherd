@@ -2,7 +2,7 @@
 {{define "content"}}
 <p><a href="/contents"><i class="bi bi-arrow-left"></i> {{.T "cnt.title"}}</a></p>
 <p class="text-secondary">{{.T "wall.help"}}</p>
-{{if not .D.WallsOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code></div>{{end}}
+{{if not .D.WallsOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code><br>{{.T "cam.install_hint"}} <code class="user-select-all">curl -fsSL https://raw.githubusercontent.com/stellewi/screenherd/main/install.sh | sudo bash -s -- --camera-support</code></div>{{end}}
 <div class="row">
   <div class="col-xl-7">
     <form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/wall">

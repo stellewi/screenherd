@@ -1,0 +1,49 @@
+{{define "title"}}{{.T "upd.title"}}{{end}}
+{{define "content"}}{{$d := .D}}
+<div class="row"><div class="col-lg-8">
+{{if or (eq $d.State.State "requested") (eq $d.State.State "running")}}
+<div class="alert alert-info" id="update-wait" data-version="{{$d.Current}}" role="status">
+  <div class="d-flex align-items-center"><div class="spinner-border spinner-border-sm me-2" aria-hidden="true"></div><strong>{{.T "upd.running"}}</strong></div>
+  <div class="small mt-1">{{if $d.State.Message}}{{$d.State.Message}}. {{end}}{{.T "upd.running_help"}}</div>
+</div>
+{{else if eq $d.State.State "failed"}}
+<div class="alert alert-danger" role="alert"><strong>{{.T "upd.failed"}}</strong> {{$d.State.Message}}</div>
+{{end}}
+<div class="card mb-4">
+  <div class="card-header"><h3 class="card-title"><i class="bi bi-arrow-up-circle me-1"></i> {{.T "upd.title"}}</h3></div>
+  <div class="card-body">
+    <dl class="row mb-0">
+      <dt class="col-sm-4">{{.T "upd.current"}}</dt><dd class="col-sm-8">{{$d.Current}}</dd>
+      <dt class="col-sm-4">{{.T "upd.latest"}}</dt>
+      <dd class="col-sm-8">{{if $d.Snap.Latest}}{{$d.Snap.Latest.Version}} · <a href="{{$d.Snap.Latest.URL}}" target="_blank" rel="noopener">{{.T "upd.notes"}} <i class="bi bi-box-arrow-up-right small"></i></a>{{else}}<span class="text-secondary">—</span>{{end}}</dd>
+      <dt class="col-sm-4">{{.T "upd.checked"}}</dt>
+      <dd class="col-sm-8">{{if lt $d.CheckedAgo 0}}<span class="text-secondary">{{.T "upd.never"}}</span>{{else}}{{.Ago $d.CheckedAgo}}{{end}}</dd>
+    </dl>
+    {{if not $d.Snap.Enabled}}<div class="alert alert-secondary mt-3 mb-0" role="status">{{.T "upd.off"}}</div>
+    {{else if $d.Snap.Err}}<div class="alert alert-warning mt-3 mb-0" role="alert">{{.T "upd.check_failed"}} {{$d.Snap.Err}}</div>
+    {{else if $d.Snap.HasUpdate}}
+      <div class="alert alert-success mt-3 mb-0" role="status"><i class="bi bi-arrow-up-circle me-1"></i> {{.T "upd.available"}} <strong>{{$d.Snap.Latest.Version}}</strong></div>
+    {{else if $d.Snap.Latest}}
+      <div class="alert alert-secondary mt-3 mb-0" role="status"><i class="bi bi-check-circle me-1"></i> {{.T "upd.uptodate"}}</div>
+    {{end}}
+  </div>
+  <div class="card-footer d-flex flex-wrap gap-2">
+    {{if $d.Snap.Enabled}}
+    <form method="post" action="/update/check" class="d-inline"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-outline-secondary" type="submit"><i class="bi bi-arrow-repeat"></i> {{.T "upd.check_now"}}</button></form>
+    {{if and $d.Snap.HasUpdate $d.CanApply}}
+    <form method="post" action="/update/apply" class="d-inline" data-confirm="{{.T "upd.confirm"}}"><input type="hidden" name="csrf" value="{{.CSRF}}"><button class="btn btn-primary" type="submit"><i class="bi bi-cloud-arrow-down"></i> {{.T "upd.apply"}} {{$d.Snap.Latest.Version}}</button></form>
+    {{end}}
+    {{end}}
+  </div>
+</div>
+{{if and $d.Snap.HasUpdate (not $d.CanApply)}}
+<div class="card mb-4">
+  <div class="card-header"><h3 class="card-title">{{.T "upd.manual"}}</h3></div>
+  <div class="card-body">
+    <p class="text-secondary">{{.T "upd.manual_help"}}</p>
+    <pre class="mb-0"><code class="user-select-all">{{$d.Command}}</code></pre>
+  </div>
+</div>
+{{end}}
+</div></div>
+{{end}}

@@ -2,7 +2,7 @@
 {{define "content"}}
 <p><a href="/contents"><i class="bi bi-arrow-left"></i> {{.T "cnt.title"}}</a></p>
 <p class="text-secondary">{{.T "br.help"}}</p>
-{{if not .D.BrowsersOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code></div>{{end}}
+{{if not .D.BrowsersOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code><br>{{.T "cam.install_hint"}} <code class="user-select-all">curl -fsSL https://raw.githubusercontent.com/stellewi/screenherd/main/install.sh | sudo bash -s -- --camera-support</code></div>{{end}}
 <div class="card mb-4" id="remote" data-id="{{.D.Content.ID}}" data-csrf="{{.CSRF}}" data-failed="{{.T "err.generic"}}">
   <div class="card-header d-flex flex-wrap gap-2 align-items-center">
     <button class="btn btn-outline-secondary btn-sm" type="button" data-act="back" aria-label="{{.T "br.back"}}" title="{{.T "br.back"}}"><i class="bi bi-arrow-left"></i></button>

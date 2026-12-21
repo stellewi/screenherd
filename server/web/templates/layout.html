@@ -48,6 +48,7 @@
           <li class="nav-item"><a href="/media" class="nav-link{{if eq .Active "media"}} active{{end}}"><i class="nav-icon bi bi-images"></i><p>{{.T "nav.media"}}</p></a></li>
           <li class="nav-item"><a href="/cameras" class="nav-link{{if eq .Active "cameras"}} active{{end}}"><i class="nav-icon bi bi-camera-video"></i><p>{{.T "nav.cameras"}}</p></a></li>
           <li class="nav-item"><a href="/users" class="nav-link{{if eq .Active "users"}} active{{end}}"><i class="nav-icon bi bi-people"></i><p>{{.T "nav.users"}}</p></a></li>
+          <li class="nav-item mt-3"><a href="/update" class="nav-link{{if eq .Active "update"}} active{{end}}"><i class="nav-icon bi bi-arrow-up-circle"></i><p>{{.T "nav.update"}}{{if .Update}} <span class="badge text-bg-warning ms-1" title="{{.T "upd.available"}} {{.Update.Version}}">{{.Update.Version}}</span>{{end}}</p></a></li>
         </ul>
       </nav>
     </div>
@@ -64,7 +65,7 @@
       </div>
     </div>
   </main>
-  <footer class="app-footer small text-secondary">Screenherd · open source, Apache-2.0</footer>
+  <footer class="app-footer small text-secondary">Screenherd {{version}} · open source, Apache-2.0</footer>
 </div>
 <script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
 <script src="/static/vendor/adminlte/adminlte.min.js"></script>

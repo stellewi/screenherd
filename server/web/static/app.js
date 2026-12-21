@@ -14,6 +14,22 @@
     if (input) input.focus();
   });
 
+  // While the server updates itself, watch it and reload once it is back.
+  var uw = document.getElementById("update-wait");
+  if (uw && window.fetch) {
+    var was = uw.getAttribute("data-version");
+    var tick = function () {
+      fetch("/api/admin/update", { credentials: "same-origin", cache: "no-store" })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (s) {
+          if (s.version !== was || s.state === "idle" || s.state === "failed") { window.location.href = "/update"; return; }
+          setTimeout(tick, 3000);
+        })
+        .catch(function () { setTimeout(tick, 3000); }); // the server is restarting
+    };
+    setTimeout(tick, 3000);
+  }
+
   // Media uploads: one request per file, with a progress bar.
   var up = document.getElementById("upload-form");
   if (up && window.FormData) {

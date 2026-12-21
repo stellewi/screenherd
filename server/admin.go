@@ -33,6 +33,10 @@ type View struct {
 	Notice string // translation key of a success message
 	Err    string // translation key of an error message
 	D      any
+
+	Update      *UpdateInfo // a newer version, shown at the bottom of the menu
+	Downloads   []Download  // players to download, on the dashboard
+	ReleasesURL string
 }
 
 func (v View) T(key string) string { return translate(v.Lang, key) }
@@ -148,7 +152,7 @@ func (a *App) admin(h func(http.ResponseWriter, *http.Request, View)) http.Handl
 				return
 			}
 		}
-		h(w, r, View{Lang: langOf(r), User: user, CSRF: csrf})
+		h(w, r, View{Lang: langOf(r), User: user, CSRF: csrf, Update: a.updater.Available()})
 	})
 }
 
@@ -508,6 +512,7 @@ func (a *App) handleDashboard(w http.ResponseWriter, r *http.Request, v View) {
 		return
 	}
 	v.Active, v.D = "dashboard", l
+	v.Downloads, v.ReleasesURL = a.updater.Downloads(), releasesPage
 	a.render(w, r, "dashboard", v)
 }
 
