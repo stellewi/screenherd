@@ -1,0 +1,105 @@
+{{define "title"}}{{.D.Device.Name}}{{end}}
+{{define "content"}}
+{{with .D.Device}}
+<div class="row" data-dev="{{.ID}}">
+  <div class="col-lg-7">
+    <form class="card mb-4" method="post" action="/devices/{{.ID}}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <div class="card-header"><h3 class="card-title">{{$.T "dev.details"}}</h3></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="name">{{$.T "dev.name"}}</label>
+            <input class="form-control" id="name" name="name" maxlength="60" value="{{.Name}}" required>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="location">{{$.T "dev.location"}}</label>
+            <input class="form-control" id="location" name="location" maxlength="120" value="{{.Location}}">
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="group_id">{{$.T "dev.group"}}</label>
+            <select class="form-select" id="group_id" name="group_id">
+              <option value="">{{$.T "dev.no_group"}}</option>
+              {{$g := .GroupID.Int64}}{{range $.D.Groups}}<option value="{{.ID}}"{{if eq .ID $g}} selected{{end}}>{{.Name}}</option>{{end}}
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="content_id">{{$.T "dev.content"}}</label>
+            <select class="form-select" id="content_id" name="content_id">
+              <option value="">{{$.T "dev.content_inherit"}}</option>
+              {{$c := .ContentID.Int64}}{{range $.D.Visuals}}<option value="{{.ID}}"{{if eq .ID $c}} selected{{end}}>{{.Name}}</option>{{end}}
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="audio_id">{{$.T "dev.audio"}}</label>
+            <select class="form-select" id="audio_id" name="audio_id">
+              <option value="">{{$.T "dev.audio_inherit"}}</option>
+              {{$a := .AudioID.Int64}}{{range $.D.Audios}}<option value="{{.ID}}"{{if eq .ID $a}} selected{{end}}>{{.Name}}</option>{{end}}
+            </select>
+          </div>
+          <div class="col-md-6 mb-3">
+            <label class="form-label" for="volume">{{$.T "dev.volume"}}</label>
+            <select class="form-select" id="volume" name="volume">
+              <option value="">{{$.T "dev.volume_inherit"}}</option>
+              {{$vol := .Volume}}{{range $.D.Volumes}}<option value="{{.}}"{{if eq . $vol}} selected{{end}}>{{.}}%</option>{{end}}
+            </select>
+          </div>
+          <div class="col-12 mb-3 form-text mt-0">{{$.T "dev.audio_help"}}</div>
+          <div class="col-12 mb-3">
+            <label class="form-label" for="notes">{{$.T "dev.notes"}}</label>
+            <textarea class="form-control" id="notes" name="notes" rows="3" maxlength="1000">{{.Notes}}</textarea>
+          </div>
+          <div class="col-12">
+            <label class="form-label" for="photo">{{$.T "dev.photo"}}</label>
+            <input class="form-control" id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+            <div class="form-text">{{$.T "dev.photo_help"}}</div>
+            {{if .Photo}}<div class="form-check mt-2"><input class="form-check-input" type="checkbox" id="remove_photo" name="remove_photo" value="1">
+              <label class="form-check-label" for="remove_photo">{{$.T "dev.remove_photo"}}</label></div>{{end}}
+          </div>
+        </div>
+      </div>
+      <div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-check-lg"></i> {{$.T "act.save"}}</button>
+        <a class="btn btn-link" href="/devices">{{$.T "act.cancel"}}</a></div>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title">{{$.T "dev.status"}}</h3></div>
+      <div class="card-body">
+        <span class="badge fs-6 {{if .Online}}text-bg-success{{else}}text-bg-secondary{{end}}" data-f="badge">{{if .Online}}{{$.T "dev.online"}}{{else}}{{$.T "dev.offline"}}{{end}}</span>
+        <div class="text-secondary mt-2" data-f="info">{{$.Status .}}</div>
+        <hr>
+        <div class="small text-secondary">{{$.T "dev.playing"}}</div>
+        <div>{{if .ContentName}}{{.ContentName}}{{if .Inherited}} <span class="badge text-bg-secondary">{{$.T "dev.from_group"}}</span>{{end}}{{else}}{{$.T "dev.nothing"}}{{end}}</div>
+        {{if or .AudioName (ge .Loudness 0) .AudioSched}}
+        <div class="small text-secondary mt-3">{{$.T "dev.sound"}}</div>
+        <div id="dev-sound">{{if .AudioName}}<i class="bi bi-music-note-beamed"></i> {{.AudioName}}{{if .AudioGroup}} <span class="badge text-bg-secondary">{{$.T "dev.from_group"}}</span>{{end}}{{end}}
+          {{if ge .Loudness 0}}<span class="ms-1"><i class="bi bi-volume-up"></i> {{.Loudness}}%</span>{{end}}
+          {{if .AudioSched}} <span class="badge text-bg-secondary">{{$.T "dev.from_schedule"}}</span>{{end}}</div>
+        {{if .OldPlayer}}<div class="alert alert-warning mt-2 mb-0 py-2 small" role="status">{{$.T "dev.old_player"}}</div>{{end}}
+        {{end}}
+      </div>
+    </div>
+    {{if .Photo}}<div class="card mb-4"><img class="card-img" src="/uploads/{{.Photo}}" alt="{{$.T "dev.photo"}}: {{.Name}}"></div>{{end}}
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title">{{$.T "dev.info"}}</h3></div>
+      <div class="card-body p-0">
+        <table class="table table-sm mb-0">
+          <tr><th class="ps-3 fw-normal text-secondary">{{$.T "dev.id"}}</th><td><code>{{.UID}}</code></td></tr>
+          <tr><th class="ps-3 fw-normal text-secondary">{{$.T "dev.model"}}</th><td>{{index .HW "manufacturer"}} {{index .HW "model"}}</td></tr>
+          <tr><th class="ps-3 fw-normal text-secondary">{{$.T "dev.platform"}}</th><td>{{index .HW "platform"}} {{index .HW "os_version"}}</td></tr>
+          <tr><th class="ps-3 fw-normal text-secondary">{{$.T "dev.resolution"}}</th><td>{{index .HW "resolution"}}</td></tr>
+          <tr><th class="ps-3 fw-normal text-secondary">{{$.T "dev.app"}}</th><td>{{index .HW "app_version"}}</td></tr>
+          <tr><th class="ps-3 fw-normal text-secondary">{{$.T "dev.address"}}</th><td>{{.RemoteIP}}</td></tr>
+          <tr><th class="ps-3 fw-normal text-secondary">{{$.T "dev.adopted_at"}}</th><td>{{$.Date .AdoptedAt}}</td></tr>
+        </table>
+      </div>
+    </div>
+    <form method="post" action="/devices/{{.ID}}/delete" data-confirm="{{$.T "dev.remove_confirm"}}">
+      <input type="hidden" name="csrf" value="{{$.CSRF}}">
+      <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> {{$.T "dev.remove"}}</button>
+    </form>
+  </div>
+</div>
+{{end}}
+{{end}}

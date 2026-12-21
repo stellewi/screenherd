@@ -1,0 +1,87 @@
+{{define "title"}}{{.D.Content.Name}}{{end}}
+{{define "itemrow"}}
+        <tr>
+          <td class="text-secondary">{{inc .I}}</td>
+          <td class="media-cell">
+            {{if eq .It.Media.Kind "image"}}<img class="media-thumb" src="/media/{{.It.Media.ID}}/file" alt="" loading="lazy">
+            {{else if eq .It.Media.Kind "video"}}<span class="media-thumb media-icon"><i class="bi bi-film"></i></span>
+            {{else}}<span class="media-thumb media-icon"><i class="bi bi-music-note-beamed"></i></span>{{end}}</td>
+          <td>{{.It.Media.Name}}<div class="small text-secondary">{{.V.T (print "med.kind." .It.Media.Kind)}}{{if .It.Media.Width}} · {{.It.Media.Width}}×{{.It.Media.Height}}{{end}}{{if .It.Media.DurationMs}} · {{.V.Length .It.Media.DurationMs}}{{end}} · {{.V.Size .It.Media.Size}}</div></td>
+          <td>{{if eq .It.Media.Kind "image"}}
+            <form method="post" action="/contents/{{.V.D.Content.ID}}/items/{{.It.ID}}" class="d-flex gap-1">
+              <input type="hidden" name="csrf" value="{{.V.CSRF}}"><input type="hidden" name="do" value="seconds">
+              <input class="form-control form-control-sm seconds-input" type="number" name="seconds" min="3" max="3600" value="{{.It.Seconds}}" aria-label="{{.V.T "pl.seconds"}}">
+              <button class="btn btn-outline-primary btn-sm" type="submit" aria-label="{{.V.T "act.save"}}"><i class="bi bi-check-lg"></i></button>
+            </form>{{end}}</td>
+          <td class="text-end text-nowrap">
+            <form method="post" action="/contents/{{.V.D.Content.ID}}/items/{{.It.ID}}" class="d-inline">
+              <input type="hidden" name="csrf" value="{{.V.CSRF}}">
+              <button class="btn btn-outline-secondary btn-sm" type="submit" name="do" value="up" aria-label="{{.V.T "pl.up"}}"{{if .First}} disabled{{end}}><i class="bi bi-arrow-up"></i></button>
+              <button class="btn btn-outline-secondary btn-sm" type="submit" name="do" value="down" aria-label="{{.V.T "pl.down"}}"{{if .Last}} disabled{{end}}><i class="bi bi-arrow-down"></i></button>
+              <button class="btn btn-outline-danger btn-sm" type="submit" name="do" value="remove" aria-label="{{.V.T "act.remove"}}"><i class="bi bi-x-lg"></i></button>
+            </form>
+          </td>
+        </tr>
+{{end}}
+{{define "content"}}
+<p><a href="/contents"><i class="bi bi-arrow-left"></i> {{.T "cnt.title"}}</a></p>
+<p class="text-secondary">{{.T "pl.help"}}</p>
+<div class="row">
+  <div class="col-xl-7">
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title"><i class="bi bi-display"></i> {{.T "pl.visual"}}</h3></div>
+      <div class="card-body p-0 table-responsive">
+        {{$v := .}}{{$items := .D.Visual}}
+        {{if $items}}
+        <table class="table align-middle mb-0">
+          <thead><tr><th>#</th><th class="media-cell"></th><th>{{.T "dev.name"}}</th><th>{{.T "pl.seconds"}}</th><th></th></tr></thead>
+          <tbody>{{range $i, $it := $items}}{{template "itemrow" (row $v $it $i (len $items))}}{{end}}</tbody>
+        </table>
+        {{else}}<p class="text-secondary m-3">{{.T "pl.empty"}}</p>{{end}}
+      </div>
+    </div>
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title"><i class="bi bi-music-note-beamed"></i> {{.T "pl.audio"}}</h3></div>
+      <div class="card-body p-0 table-responsive">
+        {{$music := .D.Audio}}
+        {{if $music}}
+        <table class="table align-middle mb-0">
+          <thead><tr><th>#</th><th class="media-cell"></th><th>{{.T "dev.name"}}</th><th></th><th></th></tr></thead>
+          <tbody>{{range $i, $it := $music}}{{template "itemrow" (row $v $it $i (len $music))}}{{end}}</tbody>
+        </table>
+        {{else}}<p class="text-secondary m-3">{{.T "pl.no_music"}}</p>{{end}}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/items">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="role" value="visual">
+      <div class="card-header"><h3 class="card-title">{{.T "pl.add_visual"}}</h3></div>
+      <div class="card-body">
+        {{if .D.Screenable}}
+        <label class="form-label" for="add-visual">{{.T "pl.pick"}}</label>
+        <select class="form-select mb-3" id="add-visual" name="media_id" multiple size="8" required>
+          {{range .D.Screenable}}<option value="{{.ID}}">{{.Name}} — {{$.T (print "med.kind." .Kind)}}{{if .DurationMs}}, {{$.Length .DurationMs}}{{end}}</option>{{end}}
+        </select>
+        <label class="form-label" for="add-seconds">{{.T "pl.seconds"}}</label>
+        <input class="form-control seconds-input" id="add-seconds" type="number" name="seconds" min="3" max="3600" value="10">
+        {{else}}<p class="text-secondary mb-0">{{.T "pl.no_media"}} <a href="/media">{{.T "pl.open_media"}}</a></p>{{end}}
+      </div>
+      {{if .D.Screenable}}<div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{.T "act.add"}}</button></div>{{end}}
+    </form>
+    <form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/items">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="role" value="audio">
+      <div class="card-header"><h3 class="card-title">{{.T "pl.add_audio"}}</h3></div>
+      <div class="card-body">
+        {{if .D.Music}}
+        <label class="form-label" for="add-audio">{{.T "pl.pick"}}</label>
+        <select class="form-select" id="add-audio" name="media_id" multiple size="5" required>
+          {{range .D.Music}}<option value="{{.ID}}">{{.Name}}{{if .DurationMs}} — {{$.Length .DurationMs}}{{end}}</option>{{end}}
+        </select>
+        {{else}}<p class="text-secondary mb-0">{{.T "pl.no_media"}} <a href="/media">{{.T "pl.open_media"}}</a></p>{{end}}
+      </div>
+      {{if .D.Music}}<div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{.T "act.add"}}</button></div>{{end}}
+    </form>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,13 @@
+{{define "form"}}
+<form method="post" action="/login">
+  <div class="mb-3">
+    <label class="form-label" for="username">{{.T "auth.username"}}</label>
+    <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="password">{{.T "auth.password"}}</label>
+    <input class="form-control" id="password" name="password" type="password" autocomplete="current-password" required>
+  </div>
+  <button class="btn btn-primary w-100" type="submit">{{.T "auth.signin"}}</button>
+</form>
+{{end}}

@@ -1,0 +1,21 @@
+[Unit]
+Description=Screenherd server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=screenherd
+Group=screenherd
+# Camera walls and browsers on the server are served by a relay on -rtsp-listen
+# (default :8554); screens must be able to reach that port.
+ExecStart=/usr/local/bin/screenherd -listen :8088 -data /var/lib/screenherd
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/screenherd
+
+[Install]
+WantedBy=multi-user.target

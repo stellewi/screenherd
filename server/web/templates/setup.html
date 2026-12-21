@@ -1,0 +1,19 @@
+{{define "form"}}
+<p class="fw-semibold mb-1">{{.T "auth.setup_title"}}</p>
+<p class="text-secondary small">{{.T "auth.setup_help"}}</p>
+<form method="post" action="/setup">
+  <div class="mb-3">
+    <label class="form-label" for="username">{{.T "auth.username"}}</label>
+    <input class="form-control" id="username" name="username" autocomplete="username" required autofocus>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="password">{{.T "auth.password"}}</label>
+    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password" minlength="10" required>
+  </div>
+  <div class="mb-3">
+    <label class="form-label" for="password2">{{.T "auth.password2"}}</label>
+    <input class="form-control" id="password2" name="password2" type="password" autocomplete="new-password" minlength="10" required>
+  </div>
+  <button class="btn btn-primary w-100" type="submit">{{.T "auth.create"}}</button>
+</form>
+{{end}}

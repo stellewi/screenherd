@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screenherd</title>
+<link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/static/vendor/adminlte/adminlte.min.css">
+<link rel="stylesheet" href="{{asset "app.css"}}">
+</head>
+<body class="login-page bg-body-secondary">
+<div class="login-box">
+  <div class="card card-outline card-primary">
+    <div class="card-header text-center">
+      <div class="h2 mb-0"><i class="bi bi-display"></i> <b>Screen</b>herd</div>
+      <div class="text-secondary small">{{.T "app.tagline"}}</div>
+    </div>
+    <div class="card-body login-card-body">
+      {{if .Err}}<div class="alert alert-danger py-2" role="alert">{{.T .Err}}</div>{{end}}
+      {{block "form" .}}{{end}}
+    </div>
+  </div>
+  <div class="text-center mt-3 small">
+    <a href="/lang/en" class="link-secondary">English</a> · <a href="/lang/id" class="link-secondary">Bahasa Indonesia</a>
+  </div>
+</div>
+</body>
+</html>

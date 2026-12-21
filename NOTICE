@@ -1,0 +1,14 @@
+Screenherd
+Copyright 2026 The Screenherd authors
+
+This product bundles the following third-party software, each under the MIT
+license. The license texts are in server/web/static/vendor/<name>/LICENSE.
+
+  AdminLTE          https://adminlte.io
+  Bootstrap         https://getbootstrap.com
+  Bootstrap Icons   https://icons.getbootstrap.com
+
+The desktop player (player/) is built with these Go modules:
+
+  go-winio          https://github.com/Microsoft/go-winio   MIT license
+  golang.org/x/sys  https://pkg.go.dev/golang.org/x/sys     BSD 3-Clause license

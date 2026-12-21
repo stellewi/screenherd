@@ -1,0 +1,47 @@
+{{define "title"}}{{.T "nav.dashboard"}}{{end}}
+{{define "content"}}
+<div class="row">
+  <div class="col-6 col-lg-3"><div class="info-box"><span class="info-box-icon text-bg-primary shadow-sm"><i class="bi bi-tv"></i></span>
+    <div class="info-box-content"><span class="info-box-text">{{.T "dash.screens"}}</span><span class="info-box-number">{{len .D.Devices}}</span></div></div></div>
+  <div class="col-6 col-lg-3"><div class="info-box"><span class="info-box-icon text-bg-success shadow-sm"><i class="bi bi-wifi"></i></span>
+    <div class="info-box-content"><span class="info-box-text">{{.T "dash.online"}}</span><span class="info-box-number">{{.D.Online}}</span></div></div></div>
+  <div class="col-6 col-lg-3"><div class="info-box"><span class="info-box-icon text-bg-warning shadow-sm"><i class="bi bi-hourglass-split"></i></span>
+    <div class="info-box-content"><span class="info-box-text">{{.T "dash.pending"}}</span><span class="info-box-number">{{len .D.Pending}}</span></div></div></div>
+  <div class="col-6 col-lg-3"><div class="info-box"><span class="info-box-icon text-bg-secondary shadow-sm"><i class="bi bi-collection"></i></span>
+    <div class="info-box-content"><span class="info-box-text">{{.T "dash.groups"}}</span><span class="info-box-number">{{len .D.Groups}}</span></div></div></div>
+</div>
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title">{{.T "dash.screens"}}</h3></div>
+      <div class="card-body p-0">
+        {{if .D.Devices}}
+        <table class="table table-hover align-middle mb-0">
+          <tbody>
+          {{range .D.Devices}}
+            <tr>
+              <td><a href="/devices/{{.ID}}" class="fw-semibold text-decoration-none">{{.Name}}</a><div class="small text-secondary">{{.Location}}</div></td>
+              <td class="small">{{if .ContentName}}{{.ContentName}}{{else}}<span class="text-secondary">{{$.T "dev.nothing"}}</span>{{end}}</td>
+              <td class="text-end">{{if .Online}}<span class="badge text-bg-success">{{$.T "dev.online"}}</span>{{else}}<span class="badge text-bg-secondary">{{$.T "dev.offline"}}</span>{{end}}</td>
+            </tr>
+          {{end}}
+          </tbody>
+        </table>
+        {{else}}<p class="text-secondary m-3">{{.T "dash.none"}}</p>{{end}}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title">{{.T "dash.howto"}}</h3></div>
+      <div class="card-body">
+        <ol class="mb-0 ps-3">
+          <li class="mb-2">{{.T "dash.step1"}}</li>
+          <li class="mb-2">{{.T "dash.step2"}}</li>
+          <li>{{.T "dash.step3"}}</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

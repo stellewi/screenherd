@@ -1,0 +1,70 @@
+{{define "title"}}{{.D.Content.Name}}{{end}}
+{{define "content"}}
+<p><a href="/contents"><i class="bi bi-arrow-left"></i> {{.T "cnt.title"}}</a></p>
+<p class="text-secondary">{{.T "wall.help"}}</p>
+{{if not .D.WallsOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code></div>{{end}}
+<div class="row">
+  <div class="col-xl-7">
+    <form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/wall">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="card-header"><h3 class="card-title"><i class="bi bi-grid-3x3-gap"></i> {{.T "wall.layout"}}</h3></div>
+      <div class="card-body">
+        <div class="row g-3 mb-3">
+          <div class="col-sm-4"><label class="form-label" for="wall-grid">{{.T "wall.grid"}}</label>
+            <select class="form-select" id="wall-grid" name="grid" data-autosubmit>
+              {{range seq 1 .D.MaxGrid}}<option value="{{.}}"{{if eq . $.D.Wall.Grid}} selected{{end}}>{{.}} × {{.}}</option>{{end}}
+            </select></div>
+          <div class="col-sm-4"><label class="form-label" for="wall-fps">{{.T "wall.fps"}}</label>
+            <select class="form-select" id="wall-fps" name="fps">
+              {{range ints 10 15 20 25}}<option value="{{.}}"{{if eq . $.D.Wall.FPS}} selected{{end}}>{{.}}</option>{{end}}
+            </select></div>
+          <div class="col-sm-4"><label class="form-label" for="wall-kbps">{{.T "wall.kbps"}}</label>
+            <input class="form-control" id="wall-kbps" type="number" name="kbps" min="500" max="12000" step="100" value="{{.D.Wall.Kbps}}"></div>
+        </div>
+        {{if .D.Cameras}}
+        <div class="d-none" id="wall-pick">
+          <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-1">
+            <span class="form-label mb-0" id="wall-pick-label">{{.T "wall.pick"}}</span>
+            <span class="small text-secondary"><span id="wall-count"></span> {{.T "wall.used"}}</span>
+          </div>
+          <div class="wall-pick mb-2" role="group" aria-labelledby="wall-pick-label">
+            {{range .D.Cameras}}
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="pick-{{.ID}}" value="{{.ID}}" data-pick>
+              <label class="form-check-label" for="pick-{{.ID}}">{{.Name}}</label>
+              {{if .Enabled}}<span class="badge text-bg-secondary" data-cam="{{.ID}}" data-idle="{{$.T "cam.state.wait"}}">…</span>{{else}}<span class="badge text-bg-secondary">{{$.T "cam.state.off"}}</span>{{end}}
+            </div>
+            {{end}}
+          </div>
+          <div class="alert alert-warning py-2 d-none" id="wall-full" role="status">{{.T "wall.full"}}</div>
+          <p class="small text-secondary mb-2">{{.T "wall.pick_help"}}</p>
+        </div>
+        <div class="wall-grid wall-grid-{{.D.Wall.Grid}}" id="wall-cells" data-cell="{{.T "wall.cell"}}" data-empty="{{.T "wall.empty"}}" data-remove="{{.T "wall.take_out"}}">
+          {{range $i, $cam := .D.Wall.Cams}}
+          <select class="form-select form-select-sm" name="cam" aria-label="{{$.T "wall.cell"}} {{inc $i}}">
+            <option value="0">— {{$.T "wall.empty"}} —</option>
+            {{range $.D.Cameras}}<option value="{{.ID}}"{{if eq .ID $cam}} selected{{end}}>{{.Name}}{{if not .Enabled}} ({{$.T "cam.state.off"}}){{end}}</option>{{end}}
+          </select>
+          {{end}}
+        </div>
+        {{else}}<p class="text-secondary mb-0">{{.T "wall.no_cams"}} <a href="/cameras">{{.T "wall.add_cams"}}</a></p>{{end}}
+      </div>
+      <div class="card-footer d-flex flex-wrap gap-2">
+        <button class="btn btn-primary" type="submit">{{.T "act.save"}}</button>
+        {{if .D.Cameras}}<button class="btn btn-outline-secondary" type="submit" name="fill" value="1"><i class="bi bi-magic"></i> {{.T "wall.fill"}}</button>{{end}}
+        <span class="align-self-center small text-warning-emphasis d-none" id="wall-unsaved" role="status"><i class="bi bi-exclamation-circle"></i> {{.T "wall.unsaved"}}</span>
+      </div>
+    </form>
+  </div>
+  <div class="col-xl-5">
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title"><i class="bi bi-display"></i> {{.T "wall.preview"}}</h3></div>
+      <div class="card-body">
+        <p class="mb-2"><span class="badge text-bg-secondary" data-wall="{{.D.Content.ID}}" data-idle="{{.T "wall.idle"}}">…</span></p>
+        <img class="img-fluid rounded d-none" data-refresh="/contents/{{.D.Content.ID}}/preview.jpg" data-every="4000" alt="">
+        <p class="small text-secondary mt-2 mb-0">{{.T "wall.preview_help"}}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{{end}}

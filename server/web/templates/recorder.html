@@ -1,0 +1,41 @@
+{{define "title"}}{{.D.Recorder.Name}}{{end}}
+{{define "content"}}
+<p><a href="/cameras"><i class="bi bi-arrow-left"></i> {{.T "cam.title"}}</a></p>
+{{template "recform" pack . .D.Recorder}}
+<div class="card mb-4">
+  <div class="card-header"><h3 class="card-title">{{.T "rec.found"}}</h3></div>
+  {{if .D.ScanErr}}
+  <div class="card-body"><div class="alert alert-danger mb-0" role="alert">{{.T .D.ScanErr}}</div></div>
+  {{else if not .D.Scanned}}
+  <div class="card-body text-secondary">{{.T "rec.not_scanned"}}</div>
+  {{else}}
+  <form method="post" action="/recorders/{{.D.Recorder.ID}}/cameras" autocomplete="off">
+    <input type="hidden" name="csrf" value="{{.CSRF}}">
+    <div class="card-body p-0 table-responsive">
+      <table class="table align-middle mb-0">
+        <thead><tr><th class="rec-tick">{{.T "act.add"}}</th><th>{{.T "rec.picture"}}</th><th>{{.T "rec.channel"}}</th><th>{{.T "dev.name"}}</th></tr></thead>
+        <tbody>
+        {{range .D.Rows}}
+          <tr>
+            <td class="rec-tick">{{if .Added}}<i class="bi bi-check-circle-fill text-success" role="img" aria-label="{{$.T "rec.added_as"}} {{.Added}}"></i>{{else}}<input class="form-check-input" type="checkbox" name="ch" value="{{.N}}" checked aria-label="{{$.T "act.add"}} {{$.T "rec.channel"}} {{.N}}">{{end}}</td>
+            <td><img class="rec-thumb" data-thumb loading="lazy" width="160" height="90" alt="" src="/recorders/{{$.D.Recorder.ID}}/channel/{{.N}}/snapshot.jpg?s={{$.D.Stamp}}"><span class="d-none text-secondary small">{{$.T "rec.no_picture"}}</span></td>
+            <td class="text-nowrap">{{.N}}{{if .Codec}} <span class="text-secondary small">{{.Codec}}</span>{{end}}</td>
+            <td>{{if .Added}}<span class="text-secondary">{{$.T "rec.added_as"}}</span> {{.Added}}{{else}}<input class="form-control" name="name_{{.N}}" maxlength="60" value="{{.Name}}" aria-label="{{$.T "dev.name"}}, {{$.T "rec.channel"}} {{.N}}">{{end}}</td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    <div class="card-footer">
+      {{if .D.New}}<button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{.T "rec.add_selected"}}</button>
+      <div class="form-text">{{.T "rec.found_help"}}</div>
+      {{else}}<span class="text-secondary">{{.T "rec.all_added"}}</span>{{end}}
+    </div>
+  </form>
+  {{end}}
+</div>
+<form method="post" action="/recorders/{{.D.Recorder.ID}}/delete" data-confirm="{{.T "rec.remove_confirm"}}">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <button class="btn btn-outline-danger" type="submit"><i class="bi bi-trash"></i> {{.T "rec.remove"}}</button>
+</form>
+{{end}}

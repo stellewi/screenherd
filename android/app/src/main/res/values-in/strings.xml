@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Hubungkan layar ini</string>
+    <string name="setup_help">Masukkan alamat server Screenherd Anda, misalnya 192.168.1.10:8088</string>
+    <string name="setup_hint">Alamat server</string>
+    <string name="setup_connect">Hubungkan</string>
+    <string name="setup_connecting">Menghubungkan…</string>
+    <string name="setup_failed">Server Screenherd tidak ditemukan di alamat itu.</string>
+    <string name="setup_empty">Isi alamat server dulu.</string>
+    <string name="setup_rejected">Server di %1$s tidak menerima layar ini. Isi alamat server untuk mencoba lagi.</string>
+    <string name="setup_blocked">Server di %1$s memblokir layar ini. Admin server itu bisa membuka blokirnya; sampai saat itu, pakai server lain.</string>
+    <string name="pair_title">Siap diadopsi</string>
+    <string name="pair_help">Buka Layar di panel Screenherd, pilih Adopsi, lalu ketik kode ini.</string>
+    <string name="pair_waiting">Menunggu kode pairing…</string>
+    <string name="pair_server">Server: %1$s</string>
+    <string name="pair_device">ID perangkat: %1$s</string>
+    <string name="change_server">Ganti server</string>
+    <string name="idle_waiting">Belum ada konten</string>
+    <string name="status_offline">Server tidak terjangkau, menampilkan konten terakhir</string>
+    <string name="status_loading">Memuat…</string>
+    <string name="status_retry">Siaran tidak tersedia, mencoba lagi…</string>
+    <string name="status_downloading">Mengunduh berkas %1$d dari %2$d · %3$d%%</string>
+    <string name="status_download_failed">Unduhan gagal, mencoba lagi…</string>
+    <string name="playlist_empty">Playlist ini masih kosong</string>
+    <string name="status_unsupported">Jenis konten ini belum didukung player ini</string>
+    <string name="menu_title">Player Screenherd %1$s</string>
+    <string name="menu_disconnect">Putuskan dari server ini</string>
+    <string name="menu_autostart_on">Buka setelah TV menyala: aktif</string>
+    <string name="menu_autostart_off">Buka setelah TV menyala: nonaktif</string>
+    <string name="menu_exit">Keluar</string>
+    <string name="menu_close">Tutup</string>
+    <string name="disconnect_confirm">Layar ini akan melupakan server dan harus diadopsi lagi.</string>
+</resources>

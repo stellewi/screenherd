@@ -1,0 +1,81 @@
+{{define "title"}}{{.D.Content.Name}}{{end}}
+{{define "content"}}
+<p><a href="/schedules"><i class="bi bi-arrow-left"></i> {{.T "nav.schedules"}}</a></p>
+<p class="text-secondary">{{.T "sch.help"}}</p>
+<form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/schedule">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  {{/* Enter in a field must save, not press the first row's remove button. */}}
+  <button class="d-none" type="submit" tabindex="-1" aria-hidden="true"></button>
+  <div class="card-header"><h3 class="card-title"><i class="bi bi-clock"></i> {{.T "sch.title"}}</h3></div>
+  <div class="card-body">
+    <p class="mb-3" id="sch-now">{{.T "sch.now"}} <strong>{{.D.Schedule.Clock}}</strong> ({{.D.Schedule.Cfg.TZ}}) {{.T "sch.showing"}}
+      <strong>{{if .D.Schedule.Showing}}{{.D.Schedule.Showing}}{{else}}{{.T "sch.nothing"}}{{end}}</strong>{{with .D.Schedule.Sound}}{{if .Set}}
+      <span class="ms-1">{{template "sound" (sound $ .)}}</span>{{end}}{{end}}.</p>
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>{{.T "sch.from"}}</th><th>{{.T "sch.to"}}</th><th>{{.T "sch.days"}}</th><th>{{.T "sch.show"}}</th><th>{{.T "sch.audio"}}</th><th></th></tr></thead>
+        <tbody>
+        {{range $row := .D.Schedule.Rows}}
+          <tr{{if .New}} class="table-active"{{end}}>
+            <td><input class="form-control sched-time" type="time" name="from" value="{{.From}}" aria-label="{{$.T "sch.from"}}"></td>
+            <td><input class="form-control sched-time" type="time" name="to" value="{{.To}}" aria-label="{{$.T "sch.to"}}"></td>
+            <td class="sched-days">
+              {{range .Days}}<div class="form-check form-check-inline">
+                <input class="form-check-input" type="checkbox" id="d{{$row.I}}-{{.N}}" name="d{{$row.I}}" value="{{.N}}"{{if .On}} checked{{end}}>
+                <label class="form-check-label" for="d{{$row.I}}-{{.N}}">{{$.T (printf "day.%d" .N)}}</label>
+              </div>{{end}}
+            </td>
+            <td><select class="form-select sched-show" name="content" aria-label="{{$.T "sch.show"}}">
+                <option value="0">— {{$.T "sch.nothing"}} —</option>
+                {{range $.D.Schedule.Choices}}<option value="{{.ID}}"{{if eq .ID $row.Content}} selected{{end}}>{{.Name}}</option>{{end}}
+              </select></td>
+            <td><div class="d-flex gap-2">
+              <select class="form-select sched-audio" name="audio" aria-label="{{$.T "sch.audio"}}">
+                <option value="0">{{$.T "sch.audio_keep"}}</option>
+                <option value="-1"{{if eq $row.Audio -1}} selected{{end}}>{{$.T "sch.audio_off"}}</option>
+                {{range $.D.Schedule.Audios}}<option value="{{.ID}}"{{if eq .ID $row.Audio}} selected{{end}}>{{.Name}}</option>{{end}}
+              </select>
+              <select class="form-select sched-vol" name="volume" aria-label="{{$.T "dev.volume"}}">
+                <option value="">{{$.T "sch.vol_keep"}}</option>
+                {{$vol := $row.Vol}}{{range $.D.Volumes}}<option value="{{.}}"{{if eq . $vol}} selected{{end}}>{{.}}%</option>{{end}}
+              </select></div></td>
+            <td class="text-end">
+              {{if .New}}<span class="badge text-bg-secondary">{{$.T "sch.new_row"}}</span>
+              {{else}}<button class="btn btn-outline-danger btn-sm" type="submit" name="remove" value="{{.I}}" aria-label="{{$.T "act.remove"}}"><i class="bi bi-trash"></i></button>{{end}}
+            </td>
+          </tr>
+        {{end}}
+        </tbody>
+      </table>
+    </div>
+    <p class="small text-secondary">{{.T "sch.slots_help"}}</p>
+    <div class="row g-3">
+      <div class="col-md-6"><label class="form-label" for="sch-default">{{.T "sch.default"}}</label>
+        <select class="form-select" id="sch-default" name="default">
+          <option value="0">— {{.T "sch.nothing"}} —</option>
+          {{range .D.Schedule.Choices}}<option value="{{.ID}}"{{if eq .ID $.D.Schedule.Cfg.Default}} selected{{end}}>{{.Name}}</option>{{end}}
+        </select></div>
+      <div class="col-md-6"><label class="form-label" for="sch-default-audio">{{.T "sch.default_audio"}}</label>
+        <div class="d-flex gap-2">
+          <select class="form-select" id="sch-default-audio" name="default_audio">
+            <option value="0">{{.T "sch.audio_keep"}}</option>
+            <option value="-1"{{if eq .D.Schedule.Cfg.Audio -1}} selected{{end}}>{{.T "sch.audio_off"}}</option>
+            {{range .D.Schedule.Audios}}<option value="{{.ID}}"{{if eq .ID $.D.Schedule.Cfg.Audio}} selected{{end}}>{{.Name}}</option>{{end}}
+          </select>
+          <select class="form-select sched-vol" name="default_volume" aria-label="{{.T "dev.volume"}}">
+            <option value="">{{.T "sch.vol_keep"}}</option>
+            {{$dvol := .D.Schedule.Cfg.Vol}}{{range .D.Volumes}}<option value="{{.}}"{{if eq . $dvol}} selected{{end}}>{{.}}%</option>{{end}}
+          </select></div>
+        <div class="form-text">{{.T "sch.audio_help"}}</div></div>
+      <div class="col-md-6"><label class="form-label" for="sch-tz">{{.T "sch.tz"}}</label>
+        <input class="form-control" id="sch-tz" name="tz" list="sch-zones" maxlength="64" value="{{.D.Schedule.Cfg.TZ}}" required>
+        <datalist id="sch-zones">{{range .D.Schedule.Zones}}<option value="{{.}}">{{end}}</datalist>
+        <div class="form-text">{{.T "sch.tz_help"}}</div></div>
+    </div>
+  </div>
+  <div class="card-footer d-flex flex-wrap align-items-center gap-3">
+    <button class="btn btn-primary" type="submit">{{.T "act.save"}}</button>
+    <span class="small text-secondary">{{.T "sch.offline_help"}}</span>
+  </div>
+</form>
+{{end}}

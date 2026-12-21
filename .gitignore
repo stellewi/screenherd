@@ -1,0 +1,29 @@
+# Server
+/server/screenherd
+/server/screenherd.exe
+/server/data/
+/screenherd
+
+# Desktop player
+/player/player
+/player/player.exe
+/player/screenherd-player*
+/player/bundle/
+
+# Android
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+*.jks
+*.keystore
+
+# Editors and OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Built programs (attach them to a release instead)
+/dist/

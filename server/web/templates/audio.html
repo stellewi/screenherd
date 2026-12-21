@@ -1,0 +1,63 @@
+{{define "title"}}{{.D.Content.Name}}{{end}}
+{{define "content"}}
+<p><a href="/contents"><i class="bi bi-arrow-left"></i> {{.T "cnt.title"}}</a></p>
+<p class="text-secondary">{{.T "aud.help"}}</p>
+<div class="row">
+  <div class="col-xl-7">
+    <div class="card mb-4">
+      <div class="card-header"><h3 class="card-title"><i class="bi bi-music-note-beamed"></i> {{.T "aud.tracks"}}</h3></div>
+      <div class="card-body p-0 table-responsive">
+        {{$tracks := .D.Audio}}{{$n := len $tracks}}
+        {{if $tracks}}
+        <table class="table align-middle mb-0">
+          <thead><tr><th>#</th><th>{{.T "dev.name"}}</th><th></th></tr></thead>
+          <tbody>
+          {{range $i, $it := $tracks}}
+            <tr>
+              <td class="text-secondary">{{inc $i}}</td>
+              <td>{{$it.Media.Name}}{{if $it.Media.DurationMs}}<span class="small text-secondary ms-2">{{$.Length $it.Media.DurationMs}}</span>{{end}}</td>
+              <td class="text-end text-nowrap">
+                <form method="post" action="/contents/{{$.D.Content.ID}}/items/{{$it.ID}}" class="d-inline">
+                  <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                  <button class="btn btn-outline-secondary btn-sm" type="submit" name="do" value="up" aria-label="{{$.T "pl.up"}}"{{if eq $i 0}} disabled{{end}}><i class="bi bi-arrow-up"></i></button>
+                  <button class="btn btn-outline-secondary btn-sm" type="submit" name="do" value="down" aria-label="{{$.T "pl.down"}}"{{if eq (inc $i) $n}} disabled{{end}}><i class="bi bi-arrow-down"></i></button>
+                  <button class="btn btn-outline-danger btn-sm" type="submit" name="do" value="remove" aria-label="{{$.T "act.remove"}}"><i class="bi bi-x-lg"></i></button>
+                </form>
+              </td>
+            </tr>
+          {{end}}
+          </tbody>
+        </table>
+        {{else}}<p class="text-secondary m-3">{{.T "aud.none"}}</p>{{end}}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/items">
+      <input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="role" value="audio">
+      <div class="card-header"><h3 class="card-title">{{.T "aud.add"}}</h3></div>
+      <div class="card-body">
+        {{if .D.Music}}
+        <label class="form-label" for="add-audio">{{.T "pl.pick"}}</label>
+        <select class="form-select" id="add-audio" name="media_id" multiple size="8" required>
+          {{range .D.Music}}<option value="{{.ID}}">{{.Name}}{{if .DurationMs}} — {{$.Length .DurationMs}}{{end}}</option>{{end}}
+        </select>
+        {{else}}<p class="text-secondary mb-0">{{.T "pl.no_media"}} <a href="/media">{{.T "pl.open_media"}}</a></p>{{end}}
+      </div>
+      {{if .D.Music}}<div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{.T "act.add"}}</button></div>{{end}}
+    </form>
+    <form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/audio">
+      <input type="hidden" name="csrf" value="{{.CSRF}}">
+      <div class="card-header"><h3 class="card-title">{{.T "aud.settings"}}</h3></div>
+      <div class="card-body">
+        <div class="form-check mb-3"><input class="form-check-input" type="checkbox" id="aud-shuffle" name="shuffle" value="1"{{if .D.Sound.Shuffle}} checked{{end}}>
+          <label class="form-check-label" for="aud-shuffle">{{.T "aud.shuffle"}}</label></div>
+        <label class="form-label" for="aud-url">{{.T "aud.url"}}</label>
+        <input class="form-control" id="aud-url" name="url" maxlength="500" placeholder="https://…" value="{{.D.Content.URL}}" autocomplete="off">
+        <div class="form-text">{{.T "aud.url_help"}}</div>
+      </div>
+      <div class="card-footer"><button class="btn btn-primary" type="submit">{{.T "act.save"}}</button></div>
+    </form>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,47 @@
+{{define "title"}}{{.D.Content.Name}}{{end}}
+{{define "content"}}
+<p><a href="/contents"><i class="bi bi-arrow-left"></i> {{.T "cnt.title"}}</a></p>
+<p class="text-secondary">{{.T "br.help"}}</p>
+{{if not .D.BrowsersOK}}<div class="alert alert-warning" role="status">{{.T "cam.unavailable"}} <code>{{.D.Missing}}</code></div>{{end}}
+<div class="card mb-4" id="remote" data-id="{{.D.Content.ID}}" data-csrf="{{.CSRF}}" data-failed="{{.T "err.generic"}}">
+  <div class="card-header d-flex flex-wrap gap-2 align-items-center">
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-act="back" aria-label="{{.T "br.back"}}" title="{{.T "br.back"}}"><i class="bi bi-arrow-left"></i></button>
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-act="reload" aria-label="{{.T "br.reload"}}" title="{{.T "br.reload"}}"><i class="bi bi-arrow-clockwise"></i></button>
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-act="home" aria-label="{{.T "br.home"}}" title="{{.T "br.home"}}"><i class="bi bi-house"></i></button>
+    <form class="d-flex flex-grow-1 gap-2" id="remote-nav">
+      <input class="form-control form-control-sm" type="url" id="remote-url" placeholder="https://…" value="{{.D.Content.URL}}" aria-label="{{.T "br.address"}}">
+      <button class="btn btn-primary btn-sm" type="submit">{{.T "br.go"}}</button>
+    </form>
+    <span class="badge text-bg-secondary" data-browser="{{.D.Content.ID}}" data-idle="{{.T "br.state.off"}}">…</span>
+  </div>
+  <div class="card-body p-0">
+    <div class="small text-secondary text-truncate px-3 py-1" id="remote-current"></div>
+    <div class="remote-wrap">
+      <img class="remote-screen" id="remote-screen" tabindex="0" alt="{{.T "br.screen"}}" draggable="false">
+      <div class="remote-wait" id="remote-wait">{{.T "br.waiting"}}</div>
+    </div>
+  </div>
+  <div class="card-footer">
+    <form class="row g-2 align-items-end" id="remote-type" autocomplete="off">
+      <div class="col-md-6"><label class="form-label" for="remote-text">{{.T "br.type"}}</label>
+        <input class="form-control" id="remote-text" type="password" autocomplete="off" maxlength="2000"></div>
+      <div class="col-auto pb-2"><div class="form-check mb-0"><input class="form-check-input" type="checkbox" id="remote-show"><label class="form-check-label" for="remote-show">{{.T "br.show"}}</label></div></div>
+      <div class="col-auto"><button class="btn btn-outline-primary" type="submit">{{.T "br.send"}}</button>
+        <button class="btn btn-outline-primary" type="button" id="remote-enter">{{.T "br.send_enter"}}</button></div>
+    </form>
+    <div class="form-text">{{.T "br.type_help"}}</div>
+    <div class="text-danger small" id="remote-error" role="alert"></div>
+  </div>
+</div>
+<form class="card mb-4" method="post" action="/contents/{{.D.Content.ID}}/browser">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="card-header"><h3 class="card-title">{{.T "br.settings"}}</h3></div>
+  <div class="card-body row g-3">
+    <div class="col-sm-4"><label class="form-label" for="br-fps">{{.T "br.fps"}}</label>
+      <select class="form-select" id="br-fps" name="fps">
+        {{range ints 5 10 15}}<option value="{{.}}"{{if eq . $.D.Browser.FPS}} selected{{end}}>{{.}}</option>{{end}}
+      </select><div class="form-text">{{.T "br.fps_help"}}</div></div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary" type="submit">{{.T "act.save"}}</button></div>
+</form>
+{{end}}

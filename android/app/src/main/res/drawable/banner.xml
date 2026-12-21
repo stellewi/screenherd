@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV home banner (320x180dp). Placeholder until a designed banner exists. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape><solid android:color="#1565C0" /><size android:width="320dp" android:height="180dp" /></shape>
+    </item>
+    <item android:drawable="@drawable/ic_screen" android:gravity="center" android:width="150dp" android:height="150dp" />
+</layer-list>

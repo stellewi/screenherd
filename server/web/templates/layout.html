@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{block "title" .}}Screenherd{{end}} · Screenherd</title>
+<link rel="stylesheet" href="/static/vendor/bootstrap-icons/bootstrap-icons.min.css">
+<link rel="stylesheet" href="/static/vendor/adminlte/adminlte.min.css">
+<link rel="stylesheet" href="{{asset "app.css"}}">
+</head>
+<body class="layout-fixed sidebar-expand-lg bg-body-tertiary">
+<div class="app-wrapper">
+  <nav class="app-header navbar navbar-expand bg-body">
+    <div class="container-fluid">
+      <ul class="navbar-nav">
+        <li class="nav-item"><a class="nav-link" data-lte-toggle="sidebar" href="#" role="button" aria-label="Menu"><i class="bi bi-list"></i></a></li>
+      </ul>
+      <ul class="navbar-nav ms-auto align-items-center">
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown" role="button"><i class="bi bi-translate"></i> <span class="d-none d-sm-inline">{{.T "nav.language"}}</span></a>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item{{if eq .Lang "en"}} active{{end}}" href="/lang/en">English</a></li>
+            <li><a class="dropdown-item{{if eq .Lang "id"}} active{{end}}" href="/lang/id">Bahasa Indonesia</a></li>
+          </ul>
+        </li>
+        <li class="nav-item"><span class="nav-link"><i class="bi bi-person-circle"></i> {{.User}}</span></li>
+        <li class="nav-item">
+          <form method="post" action="/logout" class="d-inline">
+            <input type="hidden" name="csrf" value="{{.CSRF}}">
+            <button class="btn btn-outline-secondary btn-sm" type="submit"><i class="bi bi-box-arrow-right"></i> {{.T "nav.signout"}}</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </nav>
+  <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
+    <div class="sidebar-brand">
+      <a href="/" class="brand-link"><i class="bi bi-display fs-4 me-2"></i><span class="brand-text fw-light"><b>Screen</b>herd</span></a>
+    </div>
+    <div class="sidebar-wrapper">
+      <nav class="mt-2">
+        <ul class="nav sidebar-menu flex-column" role="menu">
+          <li class="nav-item"><a href="/" class="nav-link{{if eq .Active "dashboard"}} active{{end}}"><i class="nav-icon bi bi-speedometer2"></i><p>{{.T "nav.dashboard"}}</p></a></li>
+          <li class="nav-item"><a href="/devices" class="nav-link{{if eq .Active "devices"}} active{{end}}"><i class="nav-icon bi bi-tv"></i><p>{{.T "nav.devices"}}</p></a></li>
+          <li class="nav-item"><a href="/groups" class="nav-link{{if eq .Active "groups"}} active{{end}}"><i class="nav-icon bi bi-collection"></i><p>{{.T "nav.groups"}}</p></a></li>
+          <li class="nav-item"><a href="/contents" class="nav-link{{if eq .Active "contents"}} active{{end}}"><i class="nav-icon bi bi-play-btn"></i><p>{{.T "nav.contents"}}</p></a></li>
+          <li class="nav-item"><a href="/schedules" class="nav-link{{if eq .Active "schedules"}} active{{end}}"><i class="nav-icon bi bi-clock"></i><p>{{.T "nav.schedules"}}</p></a></li>
+          <li class="nav-item"><a href="/media" class="nav-link{{if eq .Active "media"}} active{{end}}"><i class="nav-icon bi bi-images"></i><p>{{.T "nav.media"}}</p></a></li>
+          <li class="nav-item"><a href="/cameras" class="nav-link{{if eq .Active "cameras"}} active{{end}}"><i class="nav-icon bi bi-camera-video"></i><p>{{.T "nav.cameras"}}</p></a></li>
+        </ul>
+      </nav>
+    </div>
+  </aside>
+  <main class="app-main">
+    <div class="app-content-header">
+      <div class="container-fluid"><h3 class="mb-0">{{template "title" .}}</h3></div>
+    </div>
+    <div class="app-content">
+      <div class="container-fluid">
+        {{if .Notice}}<div class="alert alert-success py-2" role="status">{{.T .Notice}}</div>{{end}}
+        {{if .Err}}<div class="alert alert-danger py-2" role="alert">{{.T .Err}}</div>{{end}}
+        {{block "content" .}}{{end}}
+      </div>
+    </div>
+  </main>
+  <footer class="app-footer small text-secondary">Screenherd · open source, Apache-2.0</footer>
+</div>
+<script src="/static/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script src="/static/vendor/adminlte/adminlte.min.js"></script>
+<script src="{{asset "app.js"}}"></script>
+</body>
+</html>
+{{define "recform"}}{{$v := .V}}{{$r := .R}}
+<form class="card mb-4" method="post" action="/recorders" autocomplete="off" data-busy="{{$v.T "rec.fetching"}}">
+  <input type="hidden" name="csrf" value="{{$v.CSRF}}">{{if $r.ID}}<input type="hidden" name="id" value="{{$r.ID}}">{{end}}
+  <div class="card-header"><h3 class="card-title">{{if $r.ID}}{{$v.T "rec.settings"}}{{else}}{{$v.T "rec.new"}}{{end}}</h3></div>
+  <div class="card-body row g-3">
+    {{if not $r.ID}}<p class="text-secondary mb-0">{{$v.T "rec.help"}}</p>{{end}}
+    <div class="col-md-4"><label class="form-label" for="rec-name">{{$v.T "dev.name"}}</label><input class="form-control" id="rec-name" name="name" maxlength="60" value="{{$r.Name}}" placeholder="{{$v.T "rec.name_eg"}}" required></div>
+    <div class="col-md-5"><label class="form-label" for="rec-host">{{$v.T "rec.host"}}</label><input class="form-control" id="rec-host" name="host" maxlength="255" value="{{$r.Host}}" placeholder="192.168.1.10" autocapitalize="off" spellcheck="false" required></div>
+    <div class="col-md-3"><label class="form-label" for="rec-port">{{$v.T "rec.port"}}</label><input class="form-control" id="rec-port" name="port" inputmode="numeric" maxlength="5" value="{{$r.Port}}" required></div>
+    <div class="col-md-4"><label class="form-label" for="rec-user">{{$v.T "rec.user"}}</label><input class="form-control" id="rec-user" name="username" maxlength="64" value="{{$r.Username}}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="col-md-4"><label class="form-label" for="rec-pass">{{$v.T "rec.pass"}}</label><input class="form-control" id="rec-pass" name="password" type="password" maxlength="128" autocomplete="new-password"{{if $r.Password}} placeholder="{{$v.T "rec.pass_keep"}}"{{end}}></div>
+    <div class="col-md-4"><label class="form-label" for="rec-channels">{{$v.T "rec.channels"}}</label><input class="form-control" id="rec-channels" name="channels" maxlength="100" value="{{$r.Channels}}">
+      <div class="form-text">{{$v.T "rec.channels_help"}}</div></div>
+    <div class="col-md-4"><label class="form-label" for="rec-brand">{{$v.T "rec.brand"}}</label>
+      <select class="form-select" id="rec-brand" data-fill="rec-path">
+        <option value="/Streaming/Channels/{n}02">Hikvision, HiLook · {{$v.T "rec.sub"}}</option>
+        <option value="/Streaming/Channels/{n}01">Hikvision, HiLook · {{$v.T "rec.main"}}</option>
+        <option value="/cam/realmonitor?channel={n}&amp;subtype=1">Dahua, Imou · {{$v.T "rec.sub"}}</option>
+        <option value="/cam/realmonitor?channel={n}&amp;subtype=0">Dahua, Imou · {{$v.T "rec.main"}}</option>
+        <option value="">{{$v.T "rec.brand.custom"}}</option>
+      </select></div>
+    <div class="col-md-8"><label class="form-label" for="rec-path">{{$v.T "rec.path"}}</label><input class="form-control font-monospace" id="rec-path" name="path" maxlength="200" value="{{$r.Path}}" autocapitalize="off" spellcheck="false" required>
+      <div class="form-text">{{$v.T "rec.path_help"}}</div></div>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> {{$v.T "rec.fetch"}}</button></div>
+</form>
+{{end}}
+{{define "sound"}}{{if .N.Silent}}<i class="bi bi-volume-mute"></i> {{.V.T "sch.audio_off"}}{{else if .N.Name}}<i class="bi bi-music-note-beamed"></i> {{.N.Name}}{{end}}{{if ge .N.Vol 0}} <i class="bi bi-volume-up"></i> {{.N.Vol}}%{{end}}{{end}}

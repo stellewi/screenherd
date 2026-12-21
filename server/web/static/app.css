@@ -1,0 +1,44 @@
+/* Screenherd additions on top of AdminLTE. */
+.pairing-input { letter-spacing: .25em; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.card-img { max-height: 320px; object-fit: cover; }
+.media-cell { width: 76px; }
+.media-thumb { display: inline-flex; width: 60px; height: 40px; object-fit: cover; border-radius: 4px; background: var(--bs-secondary-bg); }
+.media-icon { align-items: center; justify-content: center; font-size: 1.2rem; color: var(--bs-secondary-color); }
+.seconds-input { max-width: 6rem; }
+.sched-time { min-width: 7.5rem; }
+.sched-days .form-check-inline { margin-right: .6rem; }
+.sched-show { min-width: 12rem; }
+.sched-audio { min-width: 11.5rem; }
+.sched-vol { width: auto; min-width: 8rem; flex: 0 0 auto; }
+.wall-grid { display: grid; gap: .5rem; }
+.wall-grid-1 { grid-template-columns: 1fr; }
+.wall-grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.wall-grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wall-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wall-grid-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.wall-grid .form-select { padding-top: 1.1rem; padding-bottom: 1.1rem; }
+.wall-pick { columns: 15rem auto; column-gap: 1.5rem; }
+.wall-pick .form-check { break-inside: avoid; }
+.wall-pick .badge { font-size: .65em; vertical-align: middle; }
+/* one cell of a wall: shaped like the picture it stands for, and moved by dragging */
+.wall-tile { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; padding: 1rem .3rem .3rem; overflow: hidden;
+  border: 1px solid var(--bs-border-color); border-radius: var(--bs-border-radius); background: var(--bs-tertiary-bg);
+  text-align: center; font-size: .8rem; line-height: 1.2; overflow-wrap: anywhere; cursor: grab; user-select: none; }
+.wall-tile:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 1px; }
+.wall-tile-empty { border-style: dashed; background: transparent; color: var(--bs-secondary-color); cursor: default; }
+.wall-tile-no { position: absolute; top: .15rem; left: .4rem; font-size: .7rem; color: var(--bs-secondary-color); }
+.wall-tile-x { position: absolute; top: .3rem; right: .3rem; font-size: .5rem; }
+.wall-tile-picked { border-color: var(--bs-primary); box-shadow: 0 0 0 2px var(--bs-primary); }
+.wall-tile-over { border-color: var(--bs-primary); background: var(--bs-primary-bg-subtle); }
+.wall-tile-drag { opacity: .4; }
+.wall-dragging, .wall-dragging .wall-tile { cursor: grabbing; }
+.wall-ghost { position: fixed; left: 0; top: 0; z-index: 1080; pointer-events: none; padding: .35rem .7rem; max-width: 16rem;
+  border-radius: var(--bs-border-radius); background: var(--bs-primary); color: #fff; font-size: .8rem; box-shadow: var(--bs-box-shadow); }
+.remote-wrap { position: relative; background: #111; aspect-ratio: 16 / 9; }
+.remote-screen { display: block; width: 100%; height: 100%; cursor: crosshair; user-select: none; }
+.remote-screen:focus { outline: 3px solid var(--bs-primary); outline-offset: -3px; }
+.remote-wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #bbb; pointer-events: none; }
+
+/* cameras found on a recorder */
+.rec-thumb { width: 160px; height: 90px; object-fit: cover; border-radius: .375rem; background: rgba(128, 128, 128, .2); display: block; }
+.rec-tick { width: 4rem; text-align: center; }
