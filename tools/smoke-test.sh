@@ -387,6 +387,51 @@ ok "an install id that is not one is ignored" "$(reg "Odd TV" 'x y' | jq -r '.to
 for i in $(seq 1 2); do curl -s -o /dev/null -X POST $B/api/v1/devices/register; done
 ok "the eleventh registration from one address is refused" "$(code -X POST $B/api/v1/devices/register)" 429
 ok "wrong password is refused" "$(curl -s -d 'username=tester&password=wrongwrongwrong' $B/login | grep -c alert-danger)" 1
+# ---- more than one user, changing and forgetting passwords
+J2=$D/jar2; J3=$D/jar3
+PW2=$(head -c 12 /dev/urandom | base64); PW3=$(head -c 12 /dev/urandom | base64); PW4=$(head -c 12 /dev/urandom | base64)
+newuser(){ post /users --data-urlencode "username=$1" --data-urlencode "password=$2" --data-urlencode "password2=${3:-$2}"; }
+has "an administrator adds a user" "$(newuser second "$PW2")" "ok=user_added"
+has "the same name in other letters is refused" "$(newuser SECOND "$PW2")" "err=user_taken"
+has "a short password is refused" "$(newuser third short)" "err=password_short"
+has "two different passwords are refused" "$(newuser third "$PW2" "${PW2}x")" "err=password_match"
+has "a password over 72 characters is refused" "$(newuser third "$(printf 'a%.0s' $(seq 1 73))")" "err=password_long"
+has "a bad user name is refused" "$(newuser 'x y' "$PW2")" "err=username"
+ok "the new user signs in" "$(code -c $J2 --data-urlencode username=second --data-urlencode "password=$PW2" $B/login)" 303
+ok "and again from a second browser" "$(code -c $J3 --data-urlencode username=second --data-urlencode "password=$PW2" $B/login)" 303
+CSRF2=$(curl -s -b $J2 $B/devices | grep -o 'name="csrf" value="[0-9a-f]*"' | head -1 | cut -d'"' -f4)
+post2(){ local path=$1; shift; curl -s -o /dev/null -w '%{http_code} %{redirect_url}' -b $J2 -d "csrf=$CSRF2" "$@" "$B$path"; }
+has "both users are listed" "$(curl -s -b $J2 $B/users)" "tester"
+SID=$(curl -s -b $J $B/users | grep -o 'action="/users/[0-9]*/delete"' | grep -o '[0-9]*')
+ok "the other user's row has a delete button, one's own does not" "$(curl -s -b $J $B/users | grep -c 'action="/users/[0-9]*/delete"')" 1
+has "the login page tells how to reset a forgotten password" "$(curl -s $B/login)" "sudo screenherd user reset"
+ok "a wrong current password is refused" "$(curl -s -b $J2 -d "csrf=$CSRF2" -d current=wrongwrongwrong --data-urlencode "password=$PW3" --data-urlencode "password2=$PW3" $B/account | grep -c alert-danger)" 1
+ok "the new password may not equal the current one" "$(curl -s -b $J2 -d "csrf=$CSRF2" --data-urlencode "current=$PW2" --data-urlencode "password=$PW2" --data-urlencode "password2=$PW2" $B/account | grep -c alert-danger)" 1
+has "a user changes their own password" "$(post2 /account --data-urlencode "current=$PW2" --data-urlencode "password=$PW3" --data-urlencode "password2=$PW3")" "ok=password_changed"
+ok "the browser that changed it stays signed in" "$(code -b $J2 $B/users)" 200
+ok "another browser of the same user is signed out" "$(code -b $J3 $B/users)" 303
+ok "the old password no longer works" "$(curl -s -d username=second --data-urlencode "password=$PW2" $B/login | grep -c alert-danger)" 1
+ok "the new one does" "$(code -c $J3 --data-urlencode username=second --data-urlencode "password=$PW3" $B/login)" 303
+has "one cannot remove oneself" "$(post2 /users/$SID/delete)" "err=self_delete"
+has "another user's password can be set from the panel" "$(post /users/$SID/password --data-urlencode "password=$PW4" --data-urlencode "password2=$PW4")" "ok=password_reset"
+ok "that user is signed out everywhere" "$(code -b $J2 $B/users) $(code -b $J3 $B/users)" "303 303"
+ok "the password set for them works" "$(code -c $J2 --data-urlencode username=second --data-urlencode "password=$PW4" $B/login)" 303
+ok "the administrator was not signed out by any of this" "$(code -b $J $B/users)" 200
+DATA=$D/data
+has "the console lists users" "$("$BIN" user list -data "$DATA")" "second"
+OUT=$("$BIN" user reset second -data "$DATA"); has "the console makes up a new password" "$OUT" "New password:"
+PW5=$(echo "$OUT" | sed -n 's/^New password: //p')
+ok "a reset from the console signs the user out" "$(code -b $J2 $B/users)" 303
+ok "the console's password works" "$(code -c $J2 --data-urlencode username=second --data-urlencode "password=$PW5" $B/login)" 303
+ok "and the one before it does not" "$(curl -s -d username=second --data-urlencode "password=$PW4" $B/login | grep -c alert-danger)" 1
+PW6=$(head -c 12 /dev/urandom | base64)
+has "the console takes a chosen password from stdin" "$(echo "$PW6" | "$BIN" user reset second -stdin -data "$DATA")" "signed out everywhere"
+ok "the chosen password works" "$(code -c $J2 --data-urlencode username=second --data-urlencode "password=$PW6" $B/login)" 303
+ok "the console refuses a user that does not exist" "$("$BIN" user reset nobody -data "$DATA" 2>&1 | grep -c 'no user called')" 1
+ok "the administrator is still signed in after console resets" "$(code -b $J $B/users)" 200
+has "a user is removed" "$(post /users/$SID/delete)" "ok=user_removed"
+ok "a removed user cannot sign in" "$(curl -s -d username=second --data-urlencode "password=$PW6" $B/login | grep -c alert-danger)" 1
+ok "the console version flag works" "$("$BIN" -version | grep -c '^[0-9]')" 1
 grep -iE "panic|error" $D/log | head -5
 [ $FAIL = 0 ] && echo "ALL PASSED" || echo "SOME FAILED"
 exit $FAIL

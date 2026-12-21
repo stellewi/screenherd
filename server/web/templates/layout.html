@@ -23,7 +23,7 @@
             <li><a class="dropdown-item{{if eq .Lang "id"}} active{{end}}" href="/lang/id">Bahasa Indonesia</a></li>
           </ul>
         </li>
-        <li class="nav-item"><span class="nav-link"><i class="bi bi-person-circle"></i> {{.User}}</span></li>
+        <li class="nav-item"><a class="nav-link{{if eq .Active "account"}} active{{end}}" href="/account" title="{{.T "nav.account"}}"><i class="bi bi-person-circle"></i> {{.User}}</a></li>
         <li class="nav-item">
           <form method="post" action="/logout" class="d-inline">
             <input type="hidden" name="csrf" value="{{.CSRF}}">
@@ -47,6 +47,7 @@
           <li class="nav-item"><a href="/schedules" class="nav-link{{if eq .Active "schedules"}} active{{end}}"><i class="nav-icon bi bi-clock"></i><p>{{.T "nav.schedules"}}</p></a></li>
           <li class="nav-item"><a href="/media" class="nav-link{{if eq .Active "media"}} active{{end}}"><i class="nav-icon bi bi-images"></i><p>{{.T "nav.media"}}</p></a></li>
           <li class="nav-item"><a href="/cameras" class="nav-link{{if eq .Active "cameras"}} active{{end}}"><i class="nav-icon bi bi-camera-video"></i><p>{{.T "nav.cameras"}}</p></a></li>
+          <li class="nav-item"><a href="/users" class="nav-link{{if eq .Active "users"}} active{{end}}"><i class="nav-icon bi bi-people"></i><p>{{.T "nav.users"}}</p></a></li>
         </ul>
       </nav>
     </div>

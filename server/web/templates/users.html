@@ -1,0 +1,63 @@
+{{define "title"}}{{.T "usr.title"}}{{end}}
+{{define "content"}}
+<p class="text-secondary">{{.T "usr.help"}}</p>
+<div class="card mb-4">
+  <div class="card-body p-0 table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>{{.T "auth.username"}}</th><th>{{.T "usr.created"}}</th><th>{{.T "usr.sessions"}}</th><th></th></tr></thead>
+      <tbody>
+      {{range .D.Users}}{{$me := eq .ID $.D.Me}}
+        <tr>
+          <td><i class="bi bi-person me-1"></i>{{.Username}}{{if $me}} <span class="badge text-bg-secondary">{{$.T "usr.you"}}</span>{{end}}</td>
+          <td class="text-secondary">{{date .CreatedAt}}</td>
+          <td class="text-secondary">{{.Sessions}}</td>
+          <td class="text-end text-nowrap">
+            {{if $me}}
+              <a class="btn btn-outline-secondary btn-sm" href="/account"><i class="bi bi-key"></i> {{$.T "usr.change_own"}}</a>
+            {{else}}
+              <button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#pw{{.ID}}" aria-expanded="false"><i class="bi bi-key"></i> {{$.T "usr.reset"}}</button>
+              <form method="post" action="/users/{{.ID}}/delete" class="d-inline" data-confirm="{{$.T "usr.remove_confirm"}}">
+                <input type="hidden" name="csrf" value="{{$.CSRF}}">
+                <button class="btn btn-outline-danger btn-sm" type="submit" aria-label="{{$.T "act.remove"}}"><i class="bi bi-trash"></i></button>
+              </form>
+            {{end}}
+          </td>
+        </tr>
+        {{if not $me}}
+        <tr class="collapse" id="pw{{.ID}}">
+          <td colspan="4" class="bg-body-tertiary">
+            <form class="row g-2 align-items-end" method="post" action="/users/{{.ID}}/password" autocomplete="off">
+              <input type="hidden" name="csrf" value="{{$.CSRF}}">
+              <div class="col-md-4"><label class="form-label small mb-1" for="p{{.ID}}">{{$.T "usr.new_password"}}</label><input class="form-control form-control-sm" id="p{{.ID}}" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></div>
+              <div class="col-md-4"><label class="form-label small mb-1" for="q{{.ID}}">{{$.T "auth.password2"}}</label><input class="form-control form-control-sm" id="q{{.ID}}" name="password2" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></div>
+              <div class="col-md-4"><button class="btn btn-primary btn-sm" type="submit">{{$.T "act.save"}}</button> <span class="text-secondary small">{{$.T "usr.reset_help"}}</span></div>
+            </form>
+          </td>
+        </tr>
+        {{end}}
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</div>
+<form class="card mb-4" method="post" action="/users" autocomplete="off">
+  <input type="hidden" name="csrf" value="{{.CSRF}}">
+  <div class="card-header"><h3 class="card-title">{{.T "usr.new"}}</h3></div>
+  <div class="card-body row g-3">
+    <div class="col-md-4"><label class="form-label" for="new-user">{{.T "auth.username"}}</label><input class="form-control" id="new-user" name="username" maxlength="32" autocapitalize="off" spellcheck="false" required></div>
+    <div class="col-md-4"><label class="form-label" for="new-pass">{{.T "auth.password"}}</label><input class="form-control" id="new-pass" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></div>
+    <div class="col-md-4"><label class="form-label" for="new-pass2">{{.T "auth.password2"}}</label><input class="form-control" id="new-pass2" name="password2" type="password" autocomplete="new-password" minlength="10" maxlength="72" required></div>
+    <p class="text-secondary small mb-0">{{.T "usr.new_help"}}</p>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> {{.T "act.add"}}</button></div>
+</form>
+<div class="card mb-4">
+  <div class="card-header"><h3 class="card-title">{{.T "usr.forgot_title"}}</h3></div>
+  <div class="card-body">
+    <p class="mb-2">{{.T "usr.forgot_help"}}</p>
+    <pre class="mb-2"><code>sudo screenherd user list
+sudo screenherd user reset NAME</code></pre>
+    <p class="text-secondary small mb-0">{{.T "usr.forgot_note"}}</p>
+  </div>
+</div>
+{{end}}

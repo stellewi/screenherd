@@ -194,14 +194,12 @@ func (a *App) handleSetup(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case !usernameRE.MatchString(user):
 			v.Err = "err.username"
-		case len(pass) < 10:
-			v.Err = "err.password_short"
-		case pass != r.FormValue("password2"):
-			v.Err = "err.password_match"
+		case checkPassword(pass, r.FormValue("password2")) != "":
+			v.Err = checkPassword(pass, r.FormValue("password2"))
 		default:
-			hash, err := bcrypt.GenerateFromPassword([]byte(pass), bcrypt.DefaultCost)
+			hash, err := hashPassword(pass)
 			if err == nil {
-				err = a.store.CreateUser(user, string(hash))
+				err = a.store.CreateUser(user, hash)
 			}
 			if err != nil {
 				v.Err = "err.generic"

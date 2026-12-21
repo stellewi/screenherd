@@ -16,16 +16,24 @@ import (
 	_ "time/tzdata" // schedules need time zones, also where the system has none installed
 )
 
-var version = "0.3.2"
+var version = "0.3.3"
 
 func main() {
+	if handled, code := runCLI(os.Args[1:], os.Stdin, os.Stdout, os.Stderr); handled {
+		os.Exit(code)
+	}
 	listen := flag.String("listen", ":8088", "address to listen on")
 	dataDir := flag.String("data", "./data", "directory for the database, uploads and the media library")
 	maxUploadMB := flag.Int64("max-upload-mb", 2048, "largest media file that may be uploaded, in megabytes")
 	rtspListen := flag.String("rtsp-listen", ":8554", "address screens fetch camera walls and server-side browsers from")
 	rtspPublic := flag.String("rtsp-public", "", "rtsp://host:port screens are told to use for those; default: the host they reach this server on")
 	maxBrowsers := flag.Int("max-browsers", 4, "how many server-side browsers may exist")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Parse()
+	if *showVersion {
+		_, _ = os.Stdout.WriteString(version + "\n")
+		return
+	}
 
 	for _, sub := range []string{"uploads", "media"} {
 		if err := os.MkdirAll(filepath.Join(*dataDir, sub), 0o750); err != nil {

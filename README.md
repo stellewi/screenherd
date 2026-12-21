@@ -20,35 +20,65 @@ reachable from where the screens are.
 
 ### 1. The server (Linux)
 
-Any Linux machine will do: a small PC, a virtual machine, a container, a
-Raspberry Pi 4 or later. Download `screenherd-server-<version>-linux-amd64`
-(or `-arm64` for a Raspberry Pi with a 64-bit OS; that build has not been tried
-on real hardware yet), then:
+Any Linux machine with systemd will do: a small PC, a virtual machine, a
+Raspberry Pi 4 or later (x86-64 and ARM64). Run one command:
 
 ```sh
-sudo install -m 755 screenherd-server-*-linux-amd64 /usr/local/bin/screenherd
-sudo useradd --system --home /var/lib/screenherd --shell /usr/sbin/nologin screenherd
-sudo install -d -o screenherd -g screenherd -m 750 /var/lib/screenherd
-sudo curl -fsSL -o /etc/systemd/system/screenherd.service \
-  https://raw.githubusercontent.com/stellewi/screenherd/main/deploy/screenherd.service
-sudo systemctl daemon-reload
-sudo systemctl enable --now screenherd
+curl -fsSL https://raw.githubusercontent.com/stellewi/screenherd/main/install.sh | sudo bash
 ```
 
-Check that it runs with `curl http://localhost:8088/healthz`, which answers
-`ok`. Then open `http://<server address>:8088/` in a browser and create the
-administrator account. That page is only offered until the first account
+It downloads the newest release, checks it against the release's checksums,
+creates a `screenherd` user, installs the program in `/usr/local/bin`, keeps the
+data in `/var/lib/screenherd`, and starts it as a systemd service. It does not
+touch your firewall. Run it again to upgrade; your data stays. Read the script
+first if you like: [`install.sh`](install.sh) is short.
+
+Options, given after `bash -s --` when piping (for example
+`... | sudo bash -s -- --port 9000`):
+
+| Option | What it does |
+|---|---|
+| `--port N` | panel port, default 8088 |
+| `--version X.Y.Z` | install that release instead of the newest |
+| `--with-camera-support` | on apt-based systems also install ffmpeg, Xvfb, xdotool and MediaMTX for camera walls |
+| `--dry-run` | show what would be done, change nothing |
+| `--uninstall` | remove the service and the program, keeping the data (`--purge` deletes the data too) |
+
+When it finishes, open `http://<server address>:8088/` in a browser and create
+the administrator account. That page is only offered until the first account
 exists, so do it right away.
 
 - Open port **8088/tcp** to your screens and to yourself. If you will use camera
   walls or browsers on the server, also open **8554/tcp** (the relay).
-- To try it without installing anything:
-  `./screenherd-server-*-linux-amd64 -data ./data`
 - Camera walls and browsers on the server need helper programs (MediaMTX,
   ffmpeg and so on). Plain streams, web pages, playlists and schedules do not.
   See [Camera walls and browsers on the server](#camera-walls-and-browsers-on-the-server).
 - The panel speaks plain HTTP. Put it behind a reverse proxy with TLS if it can
   be reached from an untrusted network.
+- Doing it by hand instead: download `screenherd-server-<version>-linux-amd64`
+  (or `-arm64`) from the Releases page, make it executable and run
+  `./screenherd-server-* -data ./data`. The unit file the installer writes is
+  [`deploy/screenherd.service`](deploy/screenherd.service).
+
+#### Users and passwords
+
+The first account is made in the browser. After that, **Users** in the panel
+adds more people, sets another user's password and removes users, and your own
+name at the top right opens the page for changing your password. Everyone with
+an account has full control; there are no roles. Changing or resetting a
+password signs that user out of their other browsers.
+
+If everyone has forgotten their password, run this on the server. It works
+while the server is running:
+
+```sh
+sudo screenherd user list
+sudo screenherd user reset NAME
+```
+
+`reset` makes up a new password and shows it once. `sudo screenherd user add NAME`
+makes a new account the same way, and `-stdin` reads the password from standard
+input instead. If you installed by hand, add `-data <your data folder>`.
 
 ### 2. A player on an Android TV
 
@@ -124,7 +154,7 @@ Put screens in a **Group** to show the same content on all of them.
 
 ## What works today
 
-- Web panel (English and Indonesian) with a first-run setup page
+- Web panel (English and Indonesian) with a first-run setup page, several users, changing and resetting passwords (also from the server's console)
 - Pairing: a new screen shows a code, an administrator adopts it with that code
 - A screen that should not be here is rejected (it goes back to asking for a
   server) or blocked (it cannot ask this server again until it is unblocked)
@@ -172,7 +202,7 @@ Put screens in a **Group** to show the same content on all of them.
 
 ## Planned
 
-- HTTPS, more than one administrator, Docker image
+- HTTPS, Docker image
 - Packages and an installer for the desktop player
 
 ## Layout
@@ -183,6 +213,7 @@ Put screens in a **Group** to show the same content on all of them.
 | `android/` | The player for Android TV: Kotlin and Media3 |
 | `player/` | The player for Linux, Raspberry Pi and Windows: Go, driving mpv and a browser |
 | `docs/protocol.md` | The protocol between a player and the server |
+| `install.sh` | The one-command server installer |
 | `deploy/` | A systemd unit for the server |
 | `tools/` | Development helpers and the end-to-end smoke test |
 
