@@ -10,6 +10,39 @@ grouped so that a whole room shows the same thing.
 **Status: early development.** What is listed below works end to end; the rest
 is planned. Expect breaking changes until 1.0.
 
+## How it works
+
+![Screenherd: you use the panel in a browser, one server holds what to show and when, and every screen follows it](docs/images/how-it-works.svg)
+
+Think of it as a remote control for any number of screens, with all the
+decisions made in one place:
+
+- The **server** is one small program on a Linux machine. It keeps the list of
+  screens, the files you upload, the schedules and the camera settings.
+- Each **screen** (an Android TV, a Raspberry Pi, a PC) runs a small **player**.
+  The player asks the server what to show and shows it. It never needs to be
+  touched again.
+- **You** work in a web page, the **panel**, from any browser. You say which
+  screen shows what, and the screen changes within a couple of seconds.
+
+A few words that the panel uses:
+
+| Word | Meaning |
+| --- | --- |
+| **Screen** | One display with a player on it. |
+| **Group** | Several screens that should show the same thing, such as every TV in a lobby. |
+| **Content** | What a screen can show: a playlist of pictures and videos, a web page, a live stream, a camera wall, or a schedule. |
+| **Schedule** | Content that changes with the clock: the cameras by day, a video by night. |
+| **Camera wall** | Many cameras put together on the server and sent as one picture, so even a weak TV can show sixteen cameras. |
+| **Media** | The pictures, videos and music you upload for playlists. |
+
+What people use it for: a hotel's information boards with music in the lobby,
+a security room that watches every camera on one TV, the menu of a restaurant
+on a few screens, a waiting room that shows the day's queue page.
+
+New here? Skip to [Install](#install) to get it running, or look through the
+[tour of the panel](#a-tour-of-the-panel) first to see what each menu does.
+
 ## Install
 
 You need the **server** on a machine that stays on, a **player** on each screen,
@@ -188,6 +221,126 @@ Windows and Linux with download links, so you can get them from the panel itself
    changes within about a second.
 
 Put screens in a **Group** to show the same content on all of them.
+
+## A tour of the panel
+
+Every menu on the left of the panel, with what it is for. The screenshots show
+made-up demo data (a fictional hotel); nothing in them is real.
+
+### Dashboard
+
+![The dashboard: counts of screens, the screens and what each shows, and the box to add a screen](docs/images/panel-dashboard.png)
+
+The first page. It counts your screens, shows which are online and what each
+one is playing, and warns when a screen is waiting to be adopted. The **Add a
+screen** box on the right repeats the steps for a new screen and lists the
+player downloads for each kind of device.
+
+### Screens
+
+![Screens: one waiting for adoption with Adopt, Reject and Block, and the adopted screens with their group, content and status](docs/images/panel-screens.png)
+
+Every screen that has ever contacted the server. A new one waits at the top
+until you **Adopt** it with the code on its display; **Reject** sends it back to
+asking for a server, and **Block** stops it from asking again. Below are the
+adopted screens with their group, the content they show and whether they are
+online. Open a screen to change its settings (next).
+
+#### One screen
+
+![The page of one adopted screen: name, location, group, content, audio, volume, notes and photo on the left; status, a photo of the screen and its device details on the right](docs/images/panel-screen-detail.png)
+
+Click **Open** on an adopted screen to set it up:
+
+- **Name** and **Location** say which screen this is.
+- **Group** puts it in a group; with **Follow the group** left in Content,
+  Audio and Volume it shows whatever the group shows. Choose something there to
+  give this screen its own.
+- **Content** is what it shows (a playlist, a web page, a camera wall, a
+  schedule and so on). **Audio** plays music over it, and **Volume** is how loud;
+  leave Volume alone and the TV keeps the level set with its remote.
+- **Notes** and **Photo** are for whoever services the screen: where it is
+  mounted, where the remote is.
+- On the right, **Status** shows whether it is online, what it is playing right
+  now (and whether that comes from its group or from a schedule), and the
+  device's model, resolution, player version and when it was adopted. **Remove
+  screen** deletes it from the server.
+
+Changes take effect within a couple of seconds.
+
+### Groups
+
+![Groups: two groups, each with its content, audio, volume and number of screens](docs/images/panel-groups.png)
+
+Screens in a group show the group's content (and audio and volume) unless a
+screen has been given its own. Use it for "all the TVs in the lobby": change the
+group once and every screen in it follows. Add screens to a group from each
+screen's page.
+
+### Content
+
+![Content: the list of things a screen can show, with their types, and the form to add more](docs/images/panel-content.png)
+
+The things a screen can show. Pick a type when you add one: a **playlist**
+(pictures and videos from Media, optionally with music), a **web page**, a
+**live stream**, a **camera wall**, a **browser on the server** (for pages that
+need you to sign in), **audio**, or a **schedule**. Then assign it to a screen
+or a group.
+
+### Camera walls
+
+![The camera wall editor: choose the grid, tick the cameras, drag them into place, and see what the screens receive](docs/images/panel-wall.png)
+
+A camera wall puts several cameras on one screen. Choose the grid (up to 5 × 5),
+tick the cameras and drag them into place. The server fetches each camera once
+and builds one picture, shown on the right, so the screen plays a single
+stream however many cameras it shows.
+
+### Schedules
+
+![A schedule: 06:00 to 18:00 shows the welcome slides, 18:00 to 23:00 shows an evening promotion, each with its own music and volume](docs/images/panel-schedule.png)
+
+Content that changes with the clock. Each row is a time slot with days of the
+week, what to show, and optionally which audio plays and how loud. Anything
+outside the slots shows the fallback below the table. A slot that ends earlier
+than it starts runs past midnight. Give the schedule to a screen or a group like
+any other content.
+
+### Media
+
+![The media library: uploaded pictures, a video and a music file, with their sizes and how many playlists use them](docs/images/panel-media.png)
+
+The library of pictures, videos and music you upload. A screen downloads each
+file once and plays it from its own storage, so playlists keep running when the
+network is down.
+
+### Cameras
+
+![Cameras: each camera with its live status, and the form to add an NVR or IP camera](docs/images/panel-cameras.png)
+
+The video sources the server can put on a wall. Add a recorder (NVR or DVR) or
+an IP camera once, with its address and account, and press **Fetch cameras**:
+the server asks the device which channels carry video and shows a picture of
+each, and you only give them names. The status next to each camera tells you
+whether the server is receiving it. Passwords stay on the server.
+
+### Users
+
+![Users: three accounts, the current one marked, with buttons to set a new password or remove an account, and a form to add one](docs/images/panel-users.png)
+
+The people who may sign in to the panel. Give an account to each person rather
+than sharing one. Everyone listed has full control (there are no roles), can add
+and remove people and can set another person's password; your own name at the
+top right changes your own. If everyone is locked out, a password can be reset
+from the server's console, see [Users and passwords](#users-and-passwords).
+
+### Updates
+
+![Updates: the installed version, the latest version, and the button that updates the server](docs/images/panel-update.png)
+
+Shows which version is installed and whether a newer one is out. When the
+server was installed with `install.sh`, the **Update** button upgrades it in one
+click and keeps your data; see [Updates](#updates) under Install.
 
 ## What works today
 

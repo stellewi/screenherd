@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img" aria-labelledby="t d" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+  <title id="t">How Screenherd works</title>
+  <desc id="d">You use the panel in a browser to tell one Screenherd server what each screen should show. The server holds the content and the schedules, builds camera walls from your cameras, and the screens, which run a small player, follow it.</desc>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2563eb"/></marker>
+    <style>
+      .t{fill:#0f172a}.s{fill:#475569}.w{fill:#fff}
+      .h{font-size:22px;font-weight:700}.m{font-size:16px}.n{font-size:14px}
+      .box{fill:#fff;stroke:#cbd5e1;stroke-width:2}
+      .srv{fill:#eff6ff;stroke:#2563eb;stroke-width:3}
+      .in{fill:#fff;stroke:#93c5fd;stroke-width:1.5}
+      .scr{fill:#f8fafc;stroke:#94a3b8;stroke-width:2}
+      .num{fill:#2563eb}
+    </style>
+  </defs>
+  <rect width="1200" height="700" rx="16" fill="#ffffff"/>
+
+  <!-- you -->
+  <rect class="box" x="430" y="28" width="340" height="82" rx="12"/>
+  <rect x="448" y="46" width="48" height="36" rx="4" fill="none" stroke="#475569" stroke-width="2.5"/><path d="M448 58H496" stroke="#475569" stroke-width="2.5"/><circle cx="455" cy="52" r="1.6" fill="#475569"/><circle cx="461" cy="52" r="1.6" fill="#475569"/>
+  <text class="t h" x="512" y="62">You, in a browser</text>
+  <text class="s n" x="512" y="84">the panel: adopt, assign, schedule</text>
+  <path d="M600 110V176" stroke="#2563eb" stroke-width="3" marker-end="url(#ab)" marker-start="url(#ab)"/>
+
+  <!-- server -->
+  <rect class="srv" x="390" y="180" width="420" height="320" rx="16"/>
+  <text class="t h" x="600" y="214" text-anchor="middle">Screenherd server</text>
+  <text class="s n" x="600" y="236" text-anchor="middle">one program on a Linux machine, one folder of data</text>
+  <rect class="in" x="414" y="256" width="372" height="48" rx="8"/><text class="t m" x="432" y="286">Screens, groups and who may sign in</text>
+  <rect class="in" x="414" y="314" width="372" height="48" rx="8"/><text class="t m" x="432" y="344">Content: pictures, video, web pages, music</text>
+  <rect class="in" x="414" y="372" width="372" height="48" rx="8"/><text class="t m" x="432" y="402">Schedules: this by day, that by night</text>
+  <rect class="in" x="414" y="430" width="372" height="48" rx="8"/><text class="t m" x="432" y="460">Camera walls: many cameras, one picture</text>
+
+  <!-- sources -->
+  <text class="s n" x="40" y="118" font-weight="700">WHAT YOU WANT TO SHOW</text>
+  <rect class="box" x="40" y="132" width="290" height="92" rx="12"/>
+  <rect x="58" y="152" width="46" height="32" rx="4" fill="none" stroke="#475569" stroke-width="2.5"/><circle cx="81" cy="168" r="8" fill="none" stroke="#475569" stroke-width="2.5"/><path d="M104 160l12-6v28l-12-6" fill="none" stroke="#475569" stroke-width="2.5" stroke-linejoin="round"/>
+  <text class="t m" x="132" y="166" font-weight="700">Cameras and NVRs</text><text class="s n" x="132" y="188">Hikvision, Dahua, any RTSP</text>
+  <rect class="box" x="40" y="244" width="290" height="92" rx="12"/>
+  <rect x="58" y="264" width="46" height="34" rx="4" fill="none" stroke="#475569" stroke-width="2.5"/><path d="M62 294l12-14 9 9 7-6 10 11" fill="none" stroke="#475569" stroke-width="2.5" stroke-linejoin="round"/>
+  <text class="t m" x="132" y="278" font-weight="700">Files you upload</text><text class="s n" x="132" y="300">pictures, video, music</text>
+  <rect class="box" x="40" y="356" width="290" height="92" rx="12"/>
+  <circle cx="81" cy="400" r="18" fill="none" stroke="#475569" stroke-width="2.5"/><path d="M63 400h36M81 382c-9 9-9 27 0 36M81 382c9 9 9 27 0 36" fill="none" stroke="#475569" stroke-width="2"/>
+  <text class="t m" x="132" y="390" font-weight="700">Web pages</text><text class="s n" x="132" y="412">a menu, a dashboard, a clock</text>
+  <path d="M330 178H388" stroke="#475569" stroke-width="2.5" marker-end="url(#ar)"/>
+  <path d="M330 290H388" stroke="#475569" stroke-width="2.5" marker-end="url(#ar)"/>
+  <path d="M330 402H388" stroke="#475569" stroke-width="2.5" marker-end="url(#ar)"/>
+
+  <!-- screens -->
+  <text class="s n" x="870" y="118" font-weight="700">YOUR SCREENS</text>
+  <g>
+    <rect class="scr" x="870" y="132" width="290" height="92" rx="12"/>
+    <rect x="888" y="152" width="52" height="34" rx="3" fill="#0f172a"/><path d="M906 194h16M914 186v8" stroke="#475569" stroke-width="2.5"/>
+    <text class="t m" x="956" y="166" font-weight="700">Android TV</text><text class="s n" x="956" y="188">and Android tablets</text>
+    <rect class="scr" x="870" y="244" width="290" height="92" rx="12"/>
+    <rect x="888" y="264" width="52" height="34" rx="3" fill="#0f172a"/><path d="M906 306h16M914 298v8" stroke="#475569" stroke-width="2.5"/>
+    <text class="t m" x="956" y="278" font-weight="700">Raspberry Pi, Linux PC</text><text class="s n" x="956" y="300">any HDMI display</text>
+    <rect class="scr" x="870" y="356" width="290" height="92" rx="12"/>
+    <rect x="888" y="376" width="52" height="34" rx="3" fill="#0f172a"/><path d="M906 418h16M914 410v8" stroke="#475569" stroke-width="2.5"/>
+    <text class="t m" x="956" y="390" font-weight="700">Windows PC</text><text class="s n" x="956" y="412">x64 and ARM, mini PCs</text>
+  </g>
+  <path d="M812 290H868" stroke="#2563eb" stroke-width="3" marker-end="url(#ab)" marker-start="url(#ab)"/>
+  <text class="s n" x="840" y="272" text-anchor="middle">asks</text>
+  <text class="s n" x="840" y="316" text-anchor="middle">shows</text>
+
+  <!-- under the screens -->
+  <text class="s n" x="1015" y="478" text-anchor="middle">Each screen runs the small Screenherd player.</text>
+  <text class="s n" x="1015" y="498" text-anchor="middle">It keeps playing if the network drops.</text>
+
+  <!-- steps -->
+  <line x1="40" y1="534" x2="1160" y2="534" stroke="#e2e8f0" stroke-width="2"/>
+  <text class="t h" x="40" y="568">Getting a screen to show something</text>
+  <g class="m">
+    <circle class="num" cx="60" cy="618" r="16"/><text class="w m" x="60" y="624" text-anchor="middle" font-weight="700">1</text>
+    <text class="t n" x="86" y="612" font-weight="700">Install the player</text><text class="s n" x="86" y="632">enter the server address</text>
+    <circle class="num" cx="286" cy="618" r="16"/><text class="w m" x="286" y="624" text-anchor="middle" font-weight="700">2</text>
+    <text class="t n" x="312" y="612" font-weight="700">The screen shows a code</text><text class="s n" x="312" y="632">and waits to be adopted</text>
+    <circle class="num" cx="512" cy="618" r="16"/><text class="w m" x="512" y="624" text-anchor="middle" font-weight="700">3</text>
+    <text class="t n" x="538" y="612" font-weight="700">Adopt it in the panel</text><text class="s n" x="538" y="632">type the code, name it</text>
+    <circle class="num" cx="738" cy="618" r="16"/><text class="w m" x="738" y="624" text-anchor="middle" font-weight="700">4</text>
+    <text class="t n" x="764" y="612" font-weight="700">Choose what it shows</text><text class="s n" x="764" y="632">content, schedule or group</text>
+    <circle class="num" cx="964" cy="618" r="16"/><text class="w m" x="964" y="624" text-anchor="middle" font-weight="700">5</text>
+    <text class="t n" x="990" y="612" font-weight="700">Done</text><text class="s n" x="990" y="632">it follows the server</text>
+  </g>
+  <text class="s n" x="40" y="676">Change it later in the panel and the screen follows within a couple of seconds. The server also looks on GitHub now and then for a newer version (switch that off if you like).</text>
+</svg>
